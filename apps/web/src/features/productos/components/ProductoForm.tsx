@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { InputPlata } from "@/components/shared/input-plata";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { formatoPesos } from "@/lib/formato";
 import { aNumeroONull, aTexto } from "@/lib/numeros";
 import {
   useAtributos,
@@ -200,10 +202,25 @@ export function ProductoForm({ inicial, variantesIniciales }: { inicial: Product
                 <InputPlata id="producto-costo" value={costo} onChange={(e) => setCosto(e.target.value)} />
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {margen != null ? `Margen: ${margen}%. ` : ""}El costo se actualiza solo con cada compra (costo promedio).
-              Cambialo acá solo para corregirlo o cargar el inicial.
-            </p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs text-muted-foreground">
+                {margen != null && precioN != null && costoN != null && (
+                  <span
+                    className={`mr-2 inline-flex items-center rounded-md px-2 py-0.5 font-medium tabular-nums ${
+                      margen <= 0
+                        ? "bg-destructive/15 text-destructive"
+                        : margen < 20
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    Margen: {margen}% ({precioN - costoN >= 0 ? "+" : ""}
+                    {formatoPesos(precioN - costoN)} / u.)
+                  </span>
+                )}
+                El costo se actualiza solo con cada compra (costo promedio). Cambialo acá solo para corregirlo o cargar el inicial.
+              </p>
+            </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
               Activo (se puede vender)
@@ -222,13 +239,13 @@ export function ProductoForm({ inicial, variantesIniciales }: { inicial: Product
               </label>
               <label className="flex items-center gap-2">
                 Se mide en
-                <select aria-label="Unidad de medida" className="h-8 rounded-lg border bg-transparent px-2" value={unidad} onChange={(e) => setUnidad(e.target.value)}>
+                <Select aria-label="Unidad de medida" tamano="sm" contenedorClassName="w-auto" value={unidad} onChange={(e) => setUnidad(e.target.value)}>
                   {UNIDADES.map((u) => (
                     <option key={u.valor} value={u.valor}>
                       {u.etiqueta}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             )}
@@ -295,12 +312,23 @@ export function ProductoForm({ inicial, variantesIniciales }: { inicial: Product
               {error}
             </p>
           )}
-          <Button size="lg" onClick={onGuardar} disabled={guardar.isPending}>
+          <Button size="lg" className="hidden lg:inline-flex" onClick={onGuardar} disabled={guardar.isPending}>
             {guardar.isPending && <Loader2 className="animate-spin" aria-hidden />}
             {inicial ? "Guardar cambios" : esServicio ? "Crear servicio" : "Crear producto"}
           </Button>
         </CardContent>
       </Card>
+
+      {/* Mobile: guardar siempre visible sin tener que scrollear debajo de fotos y variantes */}
+      <div className="sticky bottom-16 z-30 -mx-3 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-3 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.12)] backdrop-blur-md sm:-mx-4 sm:px-4 md:bottom-0 lg:hidden">
+        <span className="truncate text-xs text-muted-foreground">
+          {nombre.trim() || (inicial ? "Editando producto" : "Nuevo producto")}
+        </span>
+        <Button size="lg" onClick={onGuardar} disabled={guardar.isPending}>
+          {guardar.isPending && <Loader2 className="animate-spin" aria-hidden />}
+          {inicial ? "Guardar cambios" : esServicio ? "Crear servicio" : "Crear producto"}
+        </Button>
+      </div>
     </div>
   );
 }

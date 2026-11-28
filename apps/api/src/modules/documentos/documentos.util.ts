@@ -79,3 +79,91 @@ export function mensajeWhatsApp(d: { tipo: TipoDocumento; numero: string; client
   }[d.tipo];
   return `${saludo} Te mandamos ${que} por ${d.total}. Lo podés ver y descargar acá: ${d.url}\n${d.negocio}`;
 }
+
+export interface ContextoUrlDocumento {
+  originHeader?: string | string[];
+  refererHeader?: string | string[];
+  forwardedProto?: string | string[];
+  forwardedHost?: string | string[];
+  hostHeader?: string | string[];
+  protocol?: string;
+}
+
+const primerValor = (v: string | string[] | undefined): string | null => {
+  const crudo = Array.isArray(v) ? v[0] : v;
+  const primero = crudo?.split(',')[0]?.trim();
+  return primero || null;
+};
+
+/** Parsea una URL o cabecera HTTP devolviendo su origen `scheme://host[:port]` solo si es http/https. */
+export function parsearOrigenHttp(valor: string | string[] | undefined): string | null {
+  const texto = primerValor(valor);
+  if (!texto) return null;
+  try {
+    const u = new URL(texto);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export function esOrigenLocal(origin: string): boolean {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname === '::1' || hostname === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Determina el origen público de la app web para armar links compartibles (WhatsApp / QR).
+ * Evita devolver `http://localhost:4001` en despliegues donde APP_URL_PUBLICA quedó con su default,
+ * usando solo orígenes validados contra CORS_ORIGINS o variantes localhost en desarrollo.
+ */
+export function resolverOrigenWeb(opts: {
+  appUrlPublica: string;
+  corsOriginsRaw?: string;
+  contexto?: ContextoUrlDocumento;
+}): string {
+  const configApp = parsearOrigenHttp(opts.appUrlPublica) ?? opts.appUrlPublica.replace(/\/$/, '');
+  const corsOrigins = (opts.corsOriginsRaw ?? '')
+    .split(',')
+    .map((o) => parsearOrigenHttp(o))
+    .filter((o): o is string => Boolean(o));
+
+  const origenReq =
+    parsearOrigenHttp(opts.contexto?.originHeader) ??
+    parsearOrigenHttp(opts.contexto?.refererHeader);
+
+  const reqValidado =
+    origenReq && (corsOrigins.includes(origenReq) || (esOrigenLocal(configApp) && esOrigenLocal(origenReq)))
+      ? origenReq
+      : null;
+
+  if (!esOrigenLocal(configApp)) {
+    return reqValidado && !esOrigenLocal(reqValidado) ? reqValidado : configApp;
+  }
+  if (reqValidado) return reqValidado;
+  if (corsOrigins.length > 0 && corsOrigins.every((c) => !esOrigenLocal(c))) {
+    return corsOrigins[0];
+  }
+  return configApp;
+}
+
+/** Determina el origen público de la API para links directos al PDF (`/documentos/ver/:token`). */
+export function resolverOrigenApi(opts: {
+  apiUrlPublica?: string;
+  port: number;
+  contexto?: ContextoUrlDocumento;
+}): string {
+  if (opts.apiUrlPublica) return opts.apiUrlPublica.replace(/\/$/, '');
+  const host = primerValor(opts.contexto?.forwardedHost) ?? primerValor(opts.contexto?.hostHeader);
+  if (host) {
+    const protoCrudo = primerValor(opts.contexto?.forwardedProto) ?? opts.contexto?.protocol ?? 'http';
+    const proto = protoCrudo === 'https' ? 'https' : 'http';
+    const origen = parsearOrigenHttp(`${proto}://${host}`);
+    if (origen && !esOrigenLocal(origen)) return origen;
+  }
+  return `http://localhost:${opts.port}`;
+}

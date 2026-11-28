@@ -57,7 +57,10 @@ import { DocumentosConfig } from "./DocumentosConfig";
 import { InformesConfig } from "./InformesConfig";
 import { FacturaElectronicaConfig } from "@/features/facturacion/FacturaElectronicaConfig";
 import { EnviosConfig } from "@/features/envios/EnviosConfig";
+import { useEnvios } from "@/features/envios/use-envios";
 import { MercadoPagoTiendaConfig } from "@/features/mercadopago-tienda/MercadoPagoTiendaConfig";
+import { usePasarelasConfig } from "@/features/cobros/hooks/use-cobros";
+import { useFacturacion } from "@/features/facturacion/use-facturacion";
 import { WidgetWebConfig } from "./WidgetWebConfig";
 import { BorrarCuentaConfig } from "./BorrarCuentaConfig";
 import { PlantillasProyectoConfig } from "@/features/proyectos/PlantillasProyectoConfig";
@@ -152,6 +155,18 @@ export function ConfiguracionVista() {
   const actual = pedida ?? OPCIONES[0];
   const { data: config, isPending, isError, error, refetch } = useConfiguracion();
   const plan = usePlan();
+  const pasarelas = usePasarelasConfig();
+  const envios = useEnvios();
+  const facturacion = useFacturacion();
+
+  const estadoIntegracion: Record<string, boolean | undefined> = {
+    medios: config ? config.mediosPago.length > 0 : undefined,
+    mercadopago: pasarelas.data ? pasarelas.data.pasarelas.some((p) => p.proveedor === "mercadopago" && p.conectado) : undefined,
+    envios: envios.data
+      ? Boolean(envios.data.proveedores?.andreani || envios.data.proveedores?.correoArgentino || envios.data.proveedores?.zipnova)
+      : undefined,
+    factura: facturacion.data ? Boolean(facturacion.data.config?.cuit) : undefined,
+  };
 
   const gruposFiltrados = useMemo(() => {
     const q = filtro.trim().toLowerCase();
@@ -234,6 +249,18 @@ export function ConfiguracionVista() {
                             aria-hidden
                           />
                           <span className="min-w-0 flex-1 truncate">{o.titulo}</span>
+                          {!bloqueado && estadoIntegracion[o.clave] !== undefined && (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+                                estadoIntegracion[o.clave]
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-muted text-muted-foreground",
+                              )}
+                            >
+                              {estadoIntegracion[o.clave] ? "Activo" : "Pendiente"}
+                            </span>
+                          )}
                           {bloqueado && (
                             <Lock className="size-3.5 shrink-0 text-muted-foreground/75" aria-label="Requiere mejorar el plan" />
                           )}

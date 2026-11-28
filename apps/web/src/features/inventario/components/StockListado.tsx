@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,7 +23,9 @@ const MAXIMO = 200;
  * alerta del dashboard (configuracion_empresa.inventario.umbral_stock_bajo).
  */
 export function StockListado() {
+  const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
+  const [soloAlertas, setSoloAlertas] = useState(false);
   const productos = useProductos({ pagina: 1, pageSize: MAXIMO, busqueda: "", estado: "activos", orden: "nombre", tipo: "stock" });
   const dashboard = useDashboard();
   const mes = fechasDe("mes");
@@ -35,9 +39,13 @@ export function StockListado() {
   const filas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return (productos.data?.items ?? [])
-      .filter((p) => !q || p.nombre.toLowerCase().includes(q))
+      .filter((p) => {
+        if (q && !p.nombre.toLowerCase().includes(q)) return false;
+        if (soloAlertas && p.stock > 0 && !enAlerta.has(p.nombre)) return false;
+        return true;
+      })
       .sort((a, b) => a.stock - b.stock || a.nombre.localeCompare(b.nombre, "es"));
-  }, [productos.data, busqueda]);
+  }, [productos.data, busqueda, soloAlertas, enAlerta]);
 
   const valorStock = filas.reduce((acc, p) => acc + Math.max(0, p.stock) * (p.costo ?? 0), 0);
   const sinStock = filas.filter((p) => p.stock <= 0).length;
@@ -90,15 +98,41 @@ export function StockListado() {
           <CardDescription>Ordenado de menor a mayor stock. Tocá un producto para ver su kardex (entradas, salidas y valor) o registrar una merma.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Input
-            className="max-w-sm"
-            placeholder="Buscar producto"
-            aria-label="Buscar producto"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              className="max-w-sm"
+              placeholder="Buscar producto"
+              aria-label="Buscar producto"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant={soloAlertas ? "secondary" : "outline"}
+              onClick={() => setSoloAlertas((v) => !v)}
+            >
+              Solo alertas / sin stock
+            </Button>
+          </div>
           {filas.length === 0 ? (
-            <SinDatos mensaje="Ningún producto coincide con la búsqueda." />
+            <SinDatos
+              mensaje={soloAlertas ? "No hay productos con alerta o sin stock." : "Ningún producto coincide con la búsqueda."}
+              accion={
+                (busqueda || soloAlertas) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setBusqueda("");
+                      setSoloAlertas(false);
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                )
+              }
+            />
           ) : (
             <Table>
               <TableHeader>
@@ -111,7 +145,14 @@ export function StockListado() {
               </TableHeader>
               <TableBody>
                 {filas.map((p) => (
-                  <TableRow key={p.id}>
+                  <TableRow
+                    key={p.id}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a,button")) return;
+                      router.push(`/inventario/${p.id}`);
+                    }}
+                    className="cursor-pointer"
+                  >
                     <TableCell className="font-medium whitespace-normal">
                       <Link href={`/inventario/${p.id}`} prefetch={false} className="hover:underline">
                         {p.nombre}
@@ -121,11 +162,17 @@ export function StockListado() {
                     <TableCell className="text-right font-medium tabular-nums">{formatoNumero(p.stock)}</TableCell>
                     <TableCell>
                       {p.stock <= 0 ? (
-                        <span className="text-destructive">Sin stock</span>
+                        <span className="inline-flex items-center rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive">
+                          Sin stock
+                        </span>
                       ) : enAlerta.has(p.nombre) ? (
-                        <span className="text-amber-500">Stock bajo</span>
+                        <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                          Stock bajo
+                        </span>
                       ) : (
-                        <span className="text-muted-foreground">OK</span>
+                        <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                          OK
+                        </span>
                       )}
                     </TableCell>
                   </TableRow>

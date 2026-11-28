@@ -7,6 +7,7 @@ import { ArrowLeft, ShoppingCart, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DocumentoAcciones } from "@/features/documentos/DocumentoAcciones";
@@ -24,6 +25,7 @@ function Acciones({ p, onEditar }: { p: Ficha; onEditar: () => void }) {
   const { estado, borrar } = useAccionesPresupuesto();
   const { desdePresupuesto } = useAccionesOt();
   const plan = usePlan();
+  const confirmar = useConfirmar();
   const router = useRouter();
   if (p.estado === "aceptado") {
     return p.ventaId ? (
@@ -69,7 +71,17 @@ function Acciones({ p, onEditar }: { p: Ficha; onEditar: () => void }) {
         variant="ghost"
         className="text-destructive"
         disabled={borrar.isPending}
-        onClick={() => window.confirm(`¿Borrar el presupuesto ${p.numero}?`) && borrar.mutate(p.id, { onSuccess: () => (toast.success("Presupuesto borrado"), router.push("/ventas/presupuestos")), onError: error })}
+        onClick={async () => {
+          if (
+            await confirmar({
+              titulo: `¿Borrar el presupuesto ${p.numero}?`,
+              descripcion: "Esta acción eliminará el presupuesto de forma permanente.",
+              confirmarTexto: "Borrar",
+            })
+          ) {
+            borrar.mutate(p.id, { onSuccess: () => (toast.success("Presupuesto borrado"), router.push("/ventas/presupuestos")), onError: error });
+          }
+        }}
       >
         Borrar
       </Button>

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,6 +13,7 @@ import { linkWhatsApp } from "@/features/clientes/hooks/use-clientes";
 import { useProveedoresLista } from "../hooks/use-proveedores";
 
 export function ProveedoresListado() {
+  const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const { data, isPending, isError, error, refetch } = useProveedoresLista(busqueda);
 
@@ -24,7 +26,20 @@ export function ProveedoresListado() {
         ) : isError ? (
           <ErrorDatos error={error} onReintentar={() => refetch()} />
         ) : data.items.length === 0 ? (
-          <SinDatos mensaje={busqueda ? "Ningún proveedor coincide." : "Todavía no hay proveedores."} />
+          <SinDatos
+            mensaje={busqueda ? "Ningún proveedor coincide." : "Todavía no hay proveedores."}
+            accion={
+              busqueda ? (
+                <Button variant="outline" size="sm" onClick={() => setBusqueda("")}>
+                  Limpiar búsqueda
+                </Button>
+              ) : (
+                <Link href="/proveedores/nuevo" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground">
+                  Cargar primer proveedor
+                </Link>
+              )
+            }
+          />
         ) : (
           <Table>
             <TableHeader>
@@ -40,7 +55,14 @@ export function ProveedoresListado() {
               {data.items.map((p) => {
                 const wa = linkWhatsApp(p.telefono, "Hola! ");
                 return (
-                  <TableRow key={p.id} className={p.activo ? undefined : "opacity-50"}>
+                  <TableRow
+                    key={p.id}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a,button")) return;
+                      router.push(`/proveedores/${p.id}`);
+                    }}
+                    className={`cursor-pointer ${p.activo ? "" : "opacity-50"}`}
+                  >
                     <TableCell className="font-medium">
                       <Link prefetch={false} href={`/proveedores/${p.id}`} className="hover:underline">
                         {p.nombre}

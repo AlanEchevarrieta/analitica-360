@@ -155,6 +155,13 @@ export const CopilotFloatingWidget: React.FC = () => {
       };
 
   const enNuevaVenta = pathname === '/ventas/nueva';
+  const esEditorProducto =
+    Boolean(pathname?.startsWith('/productos/')) &&
+    pathname !== '/productos/importar' &&
+    pathname !== '/productos/precios' &&
+    pathname !== '/productos/radar';
+  const enFlujoRapido =
+    pathname === '/ventas/nueva' || pathname === '/pedidos/nuevo' || pathname === '/compras/nueva' || esEditorProducto;
 
   return (
     <>
@@ -170,7 +177,8 @@ export const CopilotFloatingWidget: React.FC = () => {
         </div>
       )}
 
-      {/* Botón Flotante Circular: Arrastrable y más compacto en mobile */}
+      {/* Botón Flotante Circular: oculto en flujos POS/alta rápida (accesible vía sidebar o Ctrl+J) para no tapar CTAs de guardado */}
+      {!enFlujoRapido && (
       <button
         ref={buttonRef}
         type="button"
@@ -185,8 +193,8 @@ export const CopilotFloatingWidget: React.FC = () => {
           'fixed z-50 flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 border border-primary-foreground/20 cursor-grab active:cursor-grabbing select-none group transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           // Tamaño: más discreto en mobile (44px / h-11 w-11), estándar en desktop (52px / h-13 w-13)
           'h-11 w-11 sm:h-13 sm:w-13',
-          // Por encima de la barra móvil inferior (y de la barra sticky en Nueva Venta)
-          !posicion && (enNuevaVenta ? 'bottom-36 right-3 md:bottom-20 md:right-6 lg:bottom-6' : 'bottom-20 right-3 md:bottom-6 md:right-6')
+          // Por encima de la barra móvil inferior
+          !posicion && 'bottom-20 right-3 md:bottom-6 md:right-6'
         )}
         title={
           abierto
@@ -216,6 +224,7 @@ export const CopilotFloatingWidget: React.FC = () => {
           </div>
         )}
       </button>
+      )}
     </>
   );
 };

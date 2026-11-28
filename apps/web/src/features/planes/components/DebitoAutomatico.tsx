@@ -7,6 +7,7 @@ import { CreditCard } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { useApiFetch } from "@/hooks/use-api";
 import { useRol } from "@/hooks/use-rol";
 import { formatoPesos } from "@/lib/formato";
@@ -59,6 +60,7 @@ export function BotonDebitoAutomatico({ plan, ciclo }: { plan: PlanPagoId; ciclo
 /** Arriba de los planes: el estado del débito automático, con su acción. */
 export function EstadoDebitoAutomatico() {
   const esDueno = useRol() === "dueno";
+  const confirmar = useConfirmar();
   const { estado, cancelar } = useMercadoPago();
   const params = useSearchParams();
   const volvio = params.get("mp") === "volvio";
@@ -97,8 +99,16 @@ export function EstadoDebitoAutomatico() {
           size="sm"
           variant="ghost"
           disabled={cancelar.isPending}
-          onClick={() => {
-            if (window.confirm("¿Cancelar el débito automático? Tu plan sigue hasta el final del período que ya pagaste.")) cancelar.mutate();
+          onClick={async () => {
+            if (
+              await confirmar({
+                titulo: "¿Cancelar el débito automático?",
+                descripcion: "Tu plan sigue activo hasta el final del período que ya pagaste.",
+                confirmarTexto: "Cancelar débito",
+              })
+            ) {
+              cancelar.mutate();
+            }
           }}
         >
           Cancelar débito

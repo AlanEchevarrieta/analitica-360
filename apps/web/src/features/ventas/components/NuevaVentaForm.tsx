@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { formatoPesos } from "@/lib/formato";
 import {
   useClientes,
@@ -221,10 +222,31 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
     }
   }
 
-  const botonRegistrar = (className?: string) => (
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "F2") {
+        e.preventDefault();
+        const input = document.getElementById("pos-buscador-productos") as HTMLInputElement | null;
+        input?.focus();
+        input?.select();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !ventaParaTicket && !enviando && lineas.length > 0) {
+        e.preventDefault();
+        void registrar();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const botonRegistrar = (className?: string, mostrarAtajo?: boolean) => (
     <Button size="lg" className={className} onClick={() => void registrar()} disabled={enviando}>
       {enviando && <Loader2 className="animate-spin" aria-hidden />}
-      Registrar venta
+      <span>Registrar venta</span>
+      {mostrarAtajo && (
+        <kbd className="ml-1.5 hidden rounded border border-primary-foreground/30 bg-primary-foreground/15 px-1.5 py-0.5 font-mono text-[10px] font-normal lg:inline">
+          Ctrl+↵
+        </kbd>
+      )}
     </Button>
   );
 
@@ -240,9 +262,10 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
               <label htmlFor="venta-lista" className="text-muted-foreground">
                 Precios:
               </label>
-              <select
+              <Select
                 id="venta-lista"
-                className="h-8 rounded-lg border bg-transparent px-2"
+                tamano="sm"
+                contenedorClassName="w-auto"
                 value={listaId ?? ""}
                 onChange={(e) => {
                   setListaElegida(e.target.value || null);
@@ -256,7 +279,7 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
                     {l.nombre} ({etiquetaAjuste(l.ajustePct)})
                   </option>
                 ))}
-              </select>
+              </Select>
               {lista && listaElegida === undefined && clienteElegido && <span className="text-xs text-muted-foreground">Lista de {clienteElegido.nombre}</span>}
             </div>
           )}
@@ -310,14 +333,14 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
               <label htmlFor="venta-profesional" className="text-sm font-medium">
                 Atendió (comisiones)
               </label>
-              <select id="venta-profesional" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={profesionalId} onChange={(e) => setProfesional(e.target.value)}>
+              <Select id="venta-profesional" tamano="sm" value={profesionalId} onChange={(e) => setProfesional(e.target.value)}>
                 <option value="">Nadie en particular</option>
                 {profesionales.data!.filter((r) => r.activo || r.id === profesionalId).map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.nombre}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           {error && (
@@ -325,7 +348,7 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
               {error}
             </p>
           )}
-          {botonRegistrar("hidden lg:inline-flex")}
+          {botonRegistrar("hidden lg:inline-flex", true)}
         </CardContent>
       </Card>
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Lock, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useCerrarCaja } from "../hooks/use-caja";
@@ -22,8 +23,6 @@ export function ModalArqueoCierre({ abierto, cajaId, onCerrar }: Props) {
   const [reporteFinal, setReporteFinal] = useState<ResumenReporteXZ | null>(null);
   const cerrarCaja = useCerrarCaja();
 
-  if (!abierto) return null;
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const monto = Number(montoDeclarado.replace(/\./g, "").replace(",", ".")) || 0;
@@ -42,36 +41,25 @@ export function ModalArqueoCierre({ abierto, cajaId, onCerrar }: Props) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-card p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-indigo-500/10 p-2 text-indigo-600 dark:text-indigo-400">
-              <Lock className="size-5" />
+    <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-lg bg-primary/10 p-2 text-primary">
+              <Lock className="size-5" aria-hidden />
             </div>
             <div>
-              <h2 className="text-base font-semibold">
+              <DialogTitle>
                 {reporteFinal ? "Resumen de Cierre y Reporte Z" : "Arqueo Ciego y Cierre de Turno"}
-              </h2>
-              <p className="text-xs text-muted-foreground">
+              </DialogTitle>
+              <DialogDescription>
                 {reporteFinal
                   ? "Turno finalizado con éxito. Podés imprimir el comprobante."
                   : "Contá el dinero físico presente en el cajón para el arqueo."}
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+        </DialogHeader>
 
         {!reporteFinal ? (
           /* Paso 1: Ingreso de Arqueo Ciego */
@@ -175,14 +163,14 @@ export function ModalArqueoCierre({ abierto, cajaId, onCerrar }: Props) {
               <TicketReporteXZ reporte={reporteFinal} />
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+            <DialogFooter>
               <Button onClick={onCerrar} className="w-full sm:w-auto font-medium">
                 Finalizar y Continuar
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

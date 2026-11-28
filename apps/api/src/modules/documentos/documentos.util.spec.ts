@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { pdfDocumento } from './documento.pdf.js';
-import { leerTokenDocumento, mensajeWhatsApp, nombreArchivo, nombrePago, numeroDocumento, telefonoWhatsApp, tokenDocumento } from './documentos.util.js';
+import {
+  leerTokenDocumento,
+  mensajeWhatsApp,
+  nombreArchivo,
+  nombrePago,
+  numeroDocumento,
+  resolverOrigenApi,
+  resolverOrigenWeb,
+  telefonoWhatsApp,
+  tokenDocumento,
+} from './documentos.util.js';
 
 describe('documentos', () => {
   it('numera con prefijo y 6 cifras', () => {
@@ -57,5 +67,57 @@ describe('documentos', () => {
     });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBe(3);
+  });
+
+  it('resuelve el origen web sin filtrar localhost en despliegues públicos', () => {
+    expect(
+      resolverOrigenWeb({
+        appUrlPublica: 'http://localhost:4001',
+        corsOriginsRaw: 'https://app.example.com,http://localhost:4001',
+        contexto: { originHeader: 'https://app.example.com' },
+      }),
+    ).toBe('https://app.example.com');
+
+    expect(
+      resolverOrigenWeb({
+        appUrlPublica: 'http://localhost:4001',
+        corsOriginsRaw: 'https://app.example.com,https://www.example.com',
+      }),
+    ).toBe('https://app.example.com');
+
+    // No acepta orígenes arbitrarios fuera de CORS_ORIGINS
+    expect(
+      resolverOrigenWeb({
+        appUrlPublica: 'https://app.example.com',
+        corsOriginsRaw: 'https://app.example.com',
+        contexto: { originHeader: 'https://evil.example.net' },
+      }),
+    ).toBe('https://app.example.com');
+
+    // En desarrollo permite el puerto localhost desde el que se abrió el POS
+    expect(
+      resolverOrigenWeb({
+        appUrlPublica: 'http://localhost:4001',
+        corsOriginsRaw: 'https://app.example.com,http://localhost:4001',
+        contexto: { originHeader: 'http://localhost:4002' },
+      }),
+    ).toBe('http://localhost:4002');
+  });
+
+  it('resuelve el origen de la API usando cabecera de proxy cuando falta API_URL_PUBLICA', () => {
+    expect(
+      resolverOrigenApi({
+        port: 3001,
+        contexto: { forwardedProto: 'https', forwardedHost: 'api.example.com' },
+      }),
+    ).toBe('https://api.example.com');
+
+    expect(
+      resolverOrigenApi({
+        apiUrlPublica: 'https://api.custom.example.com/',
+        port: 3001,
+        contexto: { forwardedProto: 'https', forwardedHost: 'api.example.com' },
+      }),
+    ).toBe('https://api.custom.example.com');
   });
 });

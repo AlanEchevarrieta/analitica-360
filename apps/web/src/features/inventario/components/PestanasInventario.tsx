@@ -13,13 +13,19 @@ const PESTANAS = [
 export function PestanasInventario() {
   const pathname = usePathname();
   return (
-    <nav className="flex gap-1 rounded-lg border p-1 w-fit" aria-label="Secciones de inventario">
+    <nav
+      className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-muted/50 p-1"
+      aria-label="Secciones de inventario"
+    >
       {PESTANAS.map((p) => (
         <Link
           key={p.href}
           href={p.href}
           aria-current={pathname === p.href ? "page" : undefined}
-          className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition-colors", pathname === p.href ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+          className={cn(
+            "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
+            pathname === p.href ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+          )}
         >
           {p.etiqueta}
         </Link>

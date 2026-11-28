@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ function margen(precio: number | null, costo: number | null) {
 }
 
 export function ProductosListado() {
+  const router = useRouter();
   const [filtros, setFiltros] = useState<FiltrosProductos>({
     pagina: 1,
     pageSize: POR_PAGINA,
@@ -92,9 +94,12 @@ export function ProductosListado() {
               </Button>
             ))}
           </div>
-          {data && (
-            <span className="ml-auto text-sm text-muted-foreground">{formatoNumero(data.activos)} productos activos</span>
-          )}
+          <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+            <Link href="/inventario" className="text-xs font-medium text-primary hover:underline">
+              Ver faltantes en Inventario
+            </Link>
+            {data && <span>{formatoNumero(data.activos)} activos</span>}
+          </div>
         </div>
 
         {isPending ? (
@@ -102,7 +107,20 @@ export function ProductosListado() {
         ) : isError ? (
           <ErrorDatos error={error} onReintentar={() => refetch()} />
         ) : data.items.length === 0 ? (
-          <SinDatos mensaje={filtros.busqueda ? "Ningún producto coincide con la búsqueda." : "No hay productos."} />
+          <SinDatos
+            mensaje={filtros.busqueda ? "Ningún producto coincide con la búsqueda." : "No hay productos."}
+            accion={
+              filtros.busqueda ? (
+                <Button variant="outline" size="sm" onClick={() => cambiar({ busqueda: "" })}>
+                  Limpiar búsqueda
+                </Button>
+              ) : (
+                <Link href="/productos/nuevo" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground">
+                  Cargar primer producto
+                </Link>
+              )
+            }
+          />
         ) : (
           <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
             <Table>
@@ -121,7 +139,14 @@ export function ProductosListado() {
                 {data.items.map((p) => {
                   const m = margen(p.precioVenta, p.costo);
                   return (
-                    <TableRow key={p.id} className={p.activo ? undefined : "opacity-60"}>
+                    <TableRow
+                      key={p.id}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("a,button")) return;
+                        router.push(`/productos/${p.id}`);
+                      }}
+                      className={`cursor-pointer ${p.activo ? "" : "opacity-60"}`}
+                    >
                       <TableCell className="font-medium whitespace-normal">
                         <Link prefetch={false} href={`/productos/${p.id}`} className="hover:underline">
                           {p.nombre}

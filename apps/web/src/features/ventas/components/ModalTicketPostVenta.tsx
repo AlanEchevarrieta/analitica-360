@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Download, MessageCircle, Printer, X } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, Download, MessageCircle, Printer } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useTicket } from "@/features/documentos/use-documentos";
+import { useTicket, ticketConOrigenActual } from "@/features/documentos/use-documentos";
 import { TicketTermico } from "./TicketTermico";
 import { linkWhatsApp } from "@/features/clientes/hooks/use-clientes";
 
@@ -14,21 +15,9 @@ interface Props {
 }
 
 export function ModalTicketPostVenta({ ventaId, onCerrar }: Props) {
-  const { data: ticket, isPending } = useTicket("venta", ventaId);
+  const { data: ticketCrudo, isPending } = useTicket("venta", ventaId);
+  const ticket = ticketCrudo ? ticketConOrigenActual(ticketCrudo) : undefined;
   const [telefonoExtra, setTelefonoExtra] = useState("");
-
-  // Atajo de teclado: Escape o Enter para continuar
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onCerrar();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onCerrar]);
-
-  if (!ventaId) return null;
 
   function imprimir() {
     window.print();
@@ -42,30 +31,14 @@ export function ModalTicketPostVenta({ ventaId, onCerrar }: Props) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-ticket-titulo"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl">
-        {/* Encabezado */}
-        <div className="flex items-center justify-between border-b px-5 py-4">
+    <Dialog open={Boolean(ventaId)} onOpenChange={(v) => !v && onCerrar()}>
+      <DialogContent className="max-w-xl p-0 overflow-hidden">
+        <DialogHeader className="px-5 py-4">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-5 text-emerald-500" />
-            <h2 id="modal-ticket-titulo" className="text-base font-semibold">
-              ¡Venta registrada con éxito!
-            </h2>
+            <CheckCircle2 className="size-5 text-emerald-500" aria-hidden />
+            <DialogTitle>¡Venta registrada con éxito!</DialogTitle>
           </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
-            aria-label="Cerrar modal"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+        </DialogHeader>
 
         {/* Contenido: Ticket y acciones */}
         <div className="grid flex-1 gap-6 overflow-y-auto p-5 sm:grid-cols-[1.1fr_1fr]">
@@ -145,12 +118,12 @@ export function ModalTicketPostVenta({ ventaId, onCerrar }: Props) {
                 onClick={onCerrar}
                 className="w-full font-semibold"
               >
-                Nueva Venta (Espacio / Esc)
+                Nueva Venta (Esc)
               </Button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputPlata } from "@/components/shared/input-plata";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { useCrearCobro, usePasarelasConfig, useVerificarTransaccion } from "@/features/cobros/hooks/use-cobros";
 import { formatoPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -160,21 +161,48 @@ export function CobroVenta({
       </div>
 
       {cobro.formaPago === "efectivo" && (
-        <div className="grid grid-cols-2 items-end gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cobro-paga-con">Paga con $</Label>
-            <InputPlata
-              id="cobro-paga-con"
-             
-              placeholder="Opcional"
-              value={cobro.pagaCon}
-              onChange={(e) => onCambiar({ pagaCon: e.target.value })}
-            />
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 items-end gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cobro-paga-con">Paga con $</Label>
+              <InputPlata
+                id="cobro-paga-con"
+                placeholder="Opcional"
+                value={cobro.pagaCon}
+                onChange={(e) => onCambiar({ pagaCon: e.target.value })}
+              />
+            </div>
+            {aNumero(cobro.pagaCon) > t.total && (
+              <p className="pb-1.5 text-sm">
+                Vuelto: <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatoPesos(aNumero(cobro.pagaCon) - t.total)}</span>
+              </p>
+            )}
           </div>
-          {aNumero(cobro.pagaCon) > t.total && (
-            <p className="pb-1.5 text-sm">
-              Vuelto: <span className="font-semibold tabular-nums">{formatoPesos(aNumero(cobro.pagaCon) - t.total)}</span>
-            </p>
+          {t.total > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from(
+                new Set([
+                  t.total,
+                  Math.ceil(t.total / 1000) * 1000,
+                  Math.ceil(t.total / 5000) * 5000,
+                  Math.ceil(t.total / 10000) * 10000,
+                  Math.ceil(t.total / 20000) * 20000,
+                ]),
+              )
+                .slice(0, 4)
+                .map((monto, idx) => (
+                  <Button
+                    key={monto}
+                    type="button"
+                    size="sm"
+                    variant={aNumero(cobro.pagaCon) === monto ? "secondary" : "outline"}
+                    className="h-7 px-2 text-xs tabular-nums"
+                    onClick={() => onCambiar({ pagaCon: String(monto) })}
+                  >
+                    {idx === 0 ? "Justo" : formatoPesos(monto)}
+                  </Button>
+                ))}
+            </div>
           )}
         </div>
       )}
@@ -329,9 +357,8 @@ export function CobroVenta({
       {ubicaciones.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cobro-ubicacion">Sale de</Label>
-          <select
+          <Select
             id="cobro-ubicacion"
-            className="h-9 rounded-lg border bg-transparent px-2.5 text-sm"
             value={cobro.ubicacion || ubicaciones[0].nombre}
             onChange={(e) => onCambiar({ ubicacion: e.target.value })}
           >
@@ -340,7 +367,7 @@ export function CobroVenta({
                 {u.nombre}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 

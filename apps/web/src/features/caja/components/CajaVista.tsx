@@ -9,10 +9,11 @@ import {
   Plus,
   Printer,
   Receipt,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CargandoFilas } from "@/components/shared/estado-datos";
+import { SegmentedTabs } from "@/components/shared/segmented-tabs";
 import { useCajaActiva, useReporteX } from "../hooks/use-caja";
 import { CajaEstadoBadge } from "./CajaEstadoBadge";
 import { CajaMetricasResumen } from "./CajaMetricasResumen";
@@ -96,30 +97,14 @@ export function CajaVista() {
       {caja && totales && <CajaMetricasResumen caja={caja} totales={totales} />}
 
       {/* 3. Pestañas de Vista */}
-      <div className="flex border-b border-border">
-        <button
-          type="button"
-          onClick={() => setTab("actual")}
-          className={`flex items-center gap-2 border-b-2 py-2.5 px-4 text-xs font-semibold transition-all ${
-            tab === "actual"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Receipt className="size-4" /> Turno Actual
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("historial")}
-          className={`flex items-center gap-2 border-b-2 py-2.5 px-4 text-xs font-semibold transition-all ${
-            tab === "historial"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <History className="size-4" /> Historial de Cierres Z
-        </button>
-      </div>
+      <SegmentedTabs
+        valor={tab}
+        onCambiar={setTab}
+        opciones={[
+          { valor: "actual", etiqueta: "Turno Actual", icono: Receipt },
+          { valor: "historial", etiqueta: "Historial Cierres Z", icono: History },
+        ]}
+      />
 
       {/* 4. Contenido según pestaña */}
       {tab === "actual" ? (
@@ -176,30 +161,17 @@ export function CajaVista() {
       )}
 
       {/* Modal Reporte X */}
-      {verReporteX && reporteXData && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-        >
-          <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Printer className="size-5 text-indigo-600" />
-                <h3 className="text-sm font-semibold">Reporte X (Corte Parcial en Vivo)</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVerReporteX(false)}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-              >
-                <X className="size-5" />
-              </button>
+      <Dialog open={Boolean(verReporteX && reporteXData)} onOpenChange={(v) => !v && setVerReporteX(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="mb-4">
+            <div className="flex items-center gap-2">
+              <Printer className="size-5 text-primary" aria-hidden />
+              <DialogTitle className="text-sm">Reporte X (Corte Parcial en Vivo)</DialogTitle>
             </div>
-            <TicketReporteXZ reporte={reporteXData} />
-          </div>
-        </div>
-      )}
+          </DialogHeader>
+          {reporteXData && <TicketReporteXZ reporte={reporteXData} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

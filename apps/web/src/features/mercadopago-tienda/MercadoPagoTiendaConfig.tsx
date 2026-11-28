@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
 import { useApiFetch } from "@/hooks/use-api";
 import { useRol } from "@/hooks/use-rol";
@@ -30,6 +31,7 @@ export function MercadoPagoTiendaConfig() {
   const { orgId } = useAuth();
   const queryClient = useQueryClient();
   const esDueno = useRol() === "dueno";
+  const confirmar = useConfirmar();
   const router = useRouter();
   const resultado = useSearchParams().get("mp");
   const avisado = useRef(false);
@@ -88,9 +90,16 @@ export function MercadoPagoTiendaConfig() {
               variant="ghost"
               className="ml-auto text-destructive"
               disabled={desconectar.isPending}
-              onClick={() => {
-                if (window.confirm("¿Desconectar Mercado Pago? La tienda deja de ofrecerlo en el checkout (los pagos ya hechos no se tocan)."))
+              onClick={async () => {
+                if (
+                  await confirmar({
+                    titulo: "¿Desconectar Mercado Pago?",
+                    descripcion: "La tienda deja de ofrecerlo en el checkout (los pagos ya hechos no se tocan).",
+                    confirmarTexto: "Desconectar",
+                  })
+                ) {
                   desconectar.mutate(undefined, { onSuccess: () => toast.success("Mercado Pago desconectado") });
+                }
               }}
             >
               Desconectar

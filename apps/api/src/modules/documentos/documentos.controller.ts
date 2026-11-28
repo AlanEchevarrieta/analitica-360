@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import type { EmpresaContext } from '../../common/auth/request-context.types.js';
@@ -7,7 +7,21 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { DocumentosService } from './documentos.service.js';
-import { TIPOS_DOCUMENTO, type TipoDocumento } from './documentos.util.js';
+import { TIPOS_DOCUMENTO, type ContextoUrlDocumento, type TipoDocumento } from './documentos.util.js';
+
+type RequestHeaders = { headers?: Record<string, string | string[] | undefined>; protocol?: string };
+
+const contextoUrl = (req?: RequestHeaders): ContextoUrlDocumento | undefined =>
+  req
+    ? {
+        originHeader: req.headers?.origin,
+        refererHeader: req.headers?.referer,
+        forwardedProto: req.headers?.['x-forwarded-proto'],
+        forwardedHost: req.headers?.['x-forwarded-host'],
+        hostHeader: req.headers?.host,
+        protocol: req.protocol,
+      }
+    : undefined;
 
 type Archivo = { buffer: Buffer; size: number; mimetype: string };
 const subida = FileInterceptor('archivo', { limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
@@ -66,15 +80,16 @@ export class DocumentosController {
     @CurrentEmpresa() empresa: EmpresaContext,
     @Param('tipo', Tipo) tipo: TipoDocumento,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req?: RequestHeaders,
   ) {
-    return this.documentos.ticket(empresa.id, tipo, id);
+    return this.documentos.ticket(empresa.id, tipo, id, contextoUrl(req));
   }
 
   /** Vista pública del ticket digital desde el link de WhatsApp (sin login). */
   @Get('ticket/ver/:token')
   @Public()
-  ticketPublico(@Param('token') token: string) {
-    return this.documentos.ticketPublico(String(token).slice(0, 1000));
+  ticketPublico(@Param('token') token: string, @Req() req?: RequestHeaders) {
+    return this.documentos.ticketPublico(String(token).slice(0, 1000), contextoUrl(req));
   }
 
   @Get('venta/:id/cobros')
@@ -89,8 +104,8 @@ export class DocumentosController {
   }
 
   @Post(':tipo/:id/link')
-  link(@CurrentEmpresa() empresa: EmpresaContext, @Param('tipo', Tipo) tipo: TipoDocumento, @Param('id', new ParseUUIDPipe()) id: string) {
-    return this.documentos.link(empresa.id, tipo, id);
+  link(@CurrentEmpresa() empresa: EmpresaContext, @Param('tipo', Tipo) tipo: TipoDocumento, @Param('id', new ParseUUIDPipe()) id: string, @Req() req?: RequestHeaders) {
+    return this.documentos.link(empresa.id, tipo, id, contextoUrl(req));
   }
 
   @Post(':tipo/:id/email')

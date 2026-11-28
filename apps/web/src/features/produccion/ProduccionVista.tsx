@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
 import { formatoFechaHora, formatoNumero, formatoPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function ProduccionVista() {
 function Ordenes() {
   const { data, isPending, isError, error, refetch } = useOrdenes();
   const { anularOrden } = useAccionesProduccion();
+  const confirmar = useConfirmar();
   if (isPending) return <CargandoFilas filas={6} />;
   if (isError) return <ErrorDatos error={error} onReintentar={() => refetch()} />;
   if (data.length === 0) return <SinDatos mensaje="Todavía no fabricaste nada. Cargá una receta y tocá “Fabricar”." />;
@@ -93,10 +95,17 @@ function Ordenes() {
                       size="sm"
                       variant="ghost"
                       disabled={anularOrden.isPending}
-                      onClick={() =>
-                        window.confirm(`¿Anular la orden #${o.numero}? Vuelven los insumos y se descuentan los ${formatoNumero(o.cantidad)} fabricados.`) &&
-                        anularOrden.mutate(o.id, { onSuccess: () => toast.success(`Orden #${o.numero} anulada`), onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo anular") })
-                      }
+                      onClick={async () => {
+                        if (
+                          await confirmar({
+                            titulo: `¿Anular orden #${o.numero}?`,
+                            descripcion: `Vuelven los insumos y se descuentan los ${formatoNumero(o.cantidad)} fabricados.`,
+                            confirmarTexto: "Anular orden",
+                          })
+                        ) {
+                          anularOrden.mutate(o.id, { onSuccess: () => toast.success(`Orden #${o.numero} anulada`), onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo anular") });
+                        }
+                      }}
                     >
                       Anular
                     </Button>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Coins, Loader2, X } from "lucide-react";
+import { Coins, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useAbrirCaja } from "../hooks/use-caja";
@@ -17,8 +18,6 @@ export function ModalAbrirCaja({ abierto, onCerrar }: Props) {
   const [nombreCaja, setNombreCaja] = useState("Caja Principal");
   const [notas, setNotas] = useState("");
   const abrirCaja = useAbrirCaja();
-
-  if (!abierto) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,32 +37,19 @@ export function ModalAbrirCaja({ abierto, onCerrar }: Props) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="relative w-full max-w-md rounded-2xl border bg-card p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2">
+    <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
             <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
-              <Coins className="size-5" />
+              <Coins className="size-5" aria-hidden />
             </div>
             <div>
-              <h2 className="text-base font-semibold">Apertura de Turno de Caja</h2>
-              <p className="text-xs text-muted-foreground">
-                Ingresá el cambio inicial para comenzar a cobrar.
-              </p>
+              <DialogTitle>Apertura de Turno de Caja</DialogTitle>
+              <DialogDescription>Ingresá el cambio inicial para comenzar a cobrar.</DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
           <div>
@@ -115,7 +101,7 @@ export function ModalAbrirCaja({ abierto, onCerrar }: Props) {
             />
           </div>
 
-          <div className="mt-2 flex justify-end gap-2 border-t pt-3">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={onCerrar}>
               Cancelar
             </Button>
@@ -127,9 +113,9 @@ export function ModalAbrirCaja({ abierto, onCerrar }: Props) {
               {abrirCaja.isPending && <Loader2 className="size-4 animate-spin" />}
               Abrir Turno
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

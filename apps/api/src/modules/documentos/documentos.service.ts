@@ -17,10 +17,13 @@ import {
   nombreArchivo,
   nombrePago,
   numeroDocumento,
+  resolverOrigenApi,
+  resolverOrigenWeb,
   telefonoWhatsApp,
   TITULO,
   tokenDocumento,
   leerTokenDocumento,
+  type ContextoUrlDocumento,
   type TipoDocumento,
 } from './documentos.util.js';
 
@@ -261,10 +264,10 @@ export class DocumentosService {
   // ---- Envío -------------------------------------------------------------
 
   /** Link público al PDF (vale 60 días) y el mensaje para mandarlo por WhatsApp. */
-  async link(empresaId: string, tipo: TipoDocumento, id: string) {
+  async link(empresaId: string, tipo: TipoDocumento, id: string, contexto?: ContextoUrlDocumento) {
     const d = await this.armar(empresaId, tipo, id);
     const vence = new Date(Date.parse(`${fechaHoyAR()}T00:00:00Z`) + DIAS_LINK * 86_400_000).toISOString().slice(0, 10);
-    const url = `${this.urlApi()}/documentos/ver/${tokenDocumento(this.secreto(), empresaId, tipo, id, vence)}`;
+    const url = `${this.urlApi(contexto)}/documentos/ver/${tokenDocumento(this.secreto(), empresaId, tipo, id, vence)}`;
     const total = `${d.simbolo} ${d.total.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
     const mensaje = mensajeWhatsApp({ tipo, numero: d.numero, cliente: d.cliente?.nombre ?? null, negocio: d.negocio, total, url });
     const telefono = telefonoWhatsApp(d.cliente?.telefono);
@@ -272,13 +275,13 @@ export class DocumentosService {
   }
 
   /** Datos estructurados del ticket térmico / digital (para modal en POS e impresión). */
-  async ticket(empresaId: string, tipo: TipoDocumento, id: string) {
+  async ticket(empresaId: string, tipo: TipoDocumento, id: string, contexto?: ContextoUrlDocumento) {
     const armador = this.armadores.get(tipo);
     if (!armador) throw new NotFoundException('Tipo de documento desconocido');
     const [datos, cabecera] = await Promise.all([armador(empresaId, id), this.negocio(empresaId)]);
     const vence = new Date(Date.parse(`${fechaHoyAR()}T00:00:00Z`) + DIAS_LINK * 86_400_000).toISOString().slice(0, 10);
     const token = tokenDocumento(this.secreto(), empresaId, tipo, id, vence);
-    const urlDigital = `${this.urlWeb()}/ticket/${token}`;
+    const urlDigital = `${this.urlWeb(contexto)}/ticket/${token}`;
     const totalFormateado = `${cabecera.simbolo} ${datos.totalNumero.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
     const mensaje = mensajeWhatsApp({
       tipo,
@@ -320,10 +323,10 @@ export class DocumentosService {
   }
 
   /** Ticket digital público para consultar desde WhatsApp con el token. */
-  async ticketPublico(token: string) {
+  async ticketPublico(token: string, contexto?: ContextoUrlDocumento) {
     const t = leerTokenDocumento(this.secreto(), token, fechaHoyAR());
     if (!t) throw new NotFoundException('El link no es válido o ya venció.');
-    return this.ticket(t.empresaId, t.tipo, t.id);
+    return this.ticket(t.empresaId, t.tipo, t.id, contexto);
   }
 
   /** PDF desde el link público (sin sesión). */
@@ -388,11 +391,19 @@ export class DocumentosService {
     return this.env.get('CLERK_SECRET_KEY', { infer: true });
   }
 
-  private urlApi() {
-    return (this.env.get('API_URL_PUBLICA', { infer: true }) ?? `http://localhost:${this.env.get('PORT', { infer: true })}`).replace(/\/$/, '');
+  private urlApi(contexto?: ContextoUrlDocumento) {
+    return resolverOrigenApi({
+      apiUrlPublica: this.env.get('API_URL_PUBLICA', { infer: true }),
+      port: this.env.get('PORT', { infer: true }),
+      contexto,
+    });
   }
 
-  private urlWeb() {
-    return (this.env.get('APP_URL_PUBLICA', { infer: true }) ?? 'https://analitica360.app').replace(/\/$/, '');
+  private urlWeb(contexto?: ContextoUrlDocumento) {
+    return resolverOrigenWeb({
+      appUrlPublica: this.env.get('APP_URL_PUBLICA', { infer: true }),
+      corsOriginsRaw: this.env.get('CORS_ORIGINS', { infer: true }),
+      contexto,
+    });
   }
 }

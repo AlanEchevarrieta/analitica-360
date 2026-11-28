@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { useApiFetch } from "@/hooks/use-api";
 import { formatoPesos } from "@/lib/formato";
 import { BuscadorProductos } from "@/features/productos/components/BuscadorProductos";
@@ -112,36 +113,43 @@ export function NuevoPedidoForm() {
         <CardHeader>
           <CardTitle>Cliente y envío</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pedido-cliente">Cliente</Label>
-            <Input id="pedido-cliente" list="pedido-clientes" value={d.cliente} onChange={(e) => elegirCliente(e.target.value)} />
-            <datalist id="pedido-clientes">
-              {(clientes.data ?? []).map((c) => (
-                <option key={c.id} value={c.nombre} />
-              ))}
-            </datalist>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Datos del cliente</p>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pedido-cliente">Cliente</Label>
+              <Input id="pedido-cliente" list="pedido-clientes" placeholder="Nombre completo" value={d.cliente} onChange={(e) => elegirCliente(e.target.value)} />
+              <datalist id="pedido-clientes">
+                {(clientes.data ?? []).map((c) => (
+                  <option key={c.id} value={c.nombre} />
+                ))}
+              </datalist>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {campo("telefono", "Teléfono", { inputMode: "tel" })}
+              {campo("email", "Email", { type: "email" })}
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {campo("telefono", "Teléfono", { inputMode: "tel" })}
-            {campo("email", "Email", { type: "email" })}
+
+          <div className="flex flex-col gap-3 border-t pt-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Entrega y logística</p>
+            {campo("direccion", "Dirección")}
+            <div className="grid grid-cols-2 gap-3">
+              {campo("localidad", "Localidad")}
+              {campo("codigoPostal", "Código postal")}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pedido-provincia">Provincia</Label>
+              <Select id="pedido-provincia" value={d.provincia} onChange={(e) => set("provincia", e.target.value)}>
+                {PROVINCIAS.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </Select>
+            </div>
+            {campo("envio", "Envío", { placeholder: "Andreani, moto, retira en el local…" })}
+            {campo("comprometida", "Despachar a más tardar el (opcional)", { type: "date" })}
+            {campo("notas", "Notas", { placeholder: "Horario, referencias, regalo…" })}
           </div>
-          {campo("direccion", "Dirección")}
-          <div className="grid grid-cols-2 gap-3">
-            {campo("localidad", "Localidad")}
-            {campo("codigoPostal", "Código postal")}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pedido-provincia">Provincia</Label>
-            <select id="pedido-provincia" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={d.provincia} onChange={(e) => set("provincia", e.target.value)}>
-              {PROVINCIAS.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </div>
-          {campo("envio", "Envío", { placeholder: "Andreani, moto, retira en el local…" })}
-          {campo("comprometida", "Despachar a más tardar el (opcional)", { type: "date" })}
-          {campo("notas", "Notas", { placeholder: "Horario, referencias, regalo…" })}
           <p className="flex justify-between border-t pt-3 text-lg font-semibold">
             <span>Total</span>
             <span className="tabular-nums">{formatoPesos(total)}</span>

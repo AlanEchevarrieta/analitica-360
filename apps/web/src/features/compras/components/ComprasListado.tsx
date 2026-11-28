@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -18,28 +20,66 @@ function fechaCorta(iso: string) {
 export function ComprasListado() {
   const [pagina, setPagina] = useState(1);
   const [proveedor, setProveedor] = useState("");
+  const [soloCredito, setSoloCredito] = useState(false);
   const { data, isPending, isError, error, refetch, isFetching } = useCompras(pagina, proveedor);
+  const items = soloCredito ? (data?.items ?? []).filter((c) => c.aCredito) : (data?.items ?? []);
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
-        <Input
-          className="max-w-sm"
-          placeholder="Buscar por proveedor"
-          aria-label="Buscar por proveedor"
-          value={proveedor}
-          onChange={(e) => {
-            setProveedor(e.target.value);
-            setPagina(1);
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            className="max-w-sm"
+            placeholder="Buscar por proveedor"
+            aria-label="Buscar por proveedor"
+            value={proveedor}
+            onChange={(e) => {
+              setProveedor(e.target.value);
+              setPagina(1);
+            }}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant={soloCredito ? "secondary" : "outline"}
+            onClick={() => setSoloCredito((v) => !v)}
+          >
+            Solo a crédito
+          </Button>
+        </div>
 
         {isPending ? (
           <CargandoFilas filas={8} />
         ) : isError ? (
           <ErrorDatos error={error} onReintentar={() => refetch()} />
-        ) : data.items.length === 0 ? (
-          <SinDatos mensaje={proveedor ? "No hay compras de ese proveedor." : "Todavía no hay compras."} />
+        ) : items.length === 0 ? (
+          <SinDatos
+            mensaje={
+              soloCredito
+                ? "No hay compras a crédito en esta página."
+                : proveedor
+                  ? "No hay compras de ese proveedor."
+                  : "Todavía no hay compras."
+            }
+            accion={
+              proveedor || soloCredito ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setProveedor("");
+                    setSoloCredito(false);
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : (
+                <Link href="/compras/nueva" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground">
+                  Cargar primera compra
+                </Link>
+              )
+            }
+          />
         ) : (
           <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
             <Table>
@@ -54,7 +94,7 @@ export function ComprasListado() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.items.map((c) => (
+                {items.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="tabular-nums">{fechaCorta(c.fecha)}</TableCell>
                     <TableCell>{c.proveedorNombre ?? <span className="text-muted-foreground">Sin proveedor</span>}</TableCell>

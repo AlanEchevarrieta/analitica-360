@@ -18,7 +18,7 @@ export function EmpresaSwitcher() {
           appearance={{
             elements: {
               organizationSwitcherPopoverActionButton__createOrganization: { display: "none" },
-              organizationSwitcherTrigger: { maxWidth: "100%", overflow: "hidden" },
+              organizationSwitcherTrigger: { maxWidth: "100%", overflow: "hidden", color: "var(--foreground)" },
               organizationPreview: { maxWidth: "100%", overflow: "hidden" },
               organizationPreviewTextContainer: { maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" },
             },

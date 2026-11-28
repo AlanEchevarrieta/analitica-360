@@ -1,21 +1,27 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { formatoPesos } from "@/lib/formato";
-import type { DatosTicket } from "@/features/documentos/use-documentos";
+import { ticketConOrigenActual, type DatosTicket } from "@/features/documentos/use-documentos";
 import { cn } from "@/lib/utils";
+
+const sinSuscripcion = () => () => {};
+const origenBrowser = () => window.location.origin;
+const origenServer = () => "";
 
 /**
  * Componente atómico de presentación pura (<160 líneas).
  * Renderiza el comprobante en formato de tira térmica (80mm) con estilos print optimizados.
  */
 export function TicketTermico({
-  ticket,
+  ticket: ticketEntrada,
   className,
 }: {
   ticket: DatosTicket;
   className?: string;
 }) {
+  const originCliente = useSyncExternalStore(sinSuscripcion, origenBrowser, origenServer);
+  const ticket = ticketConOrigenActual(ticketEntrada, originCliente);
   const qrId = useId();
   const fechaFormateada = new Date(ticket.fecha).toLocaleString("es-AR", {
     dateStyle: "short",

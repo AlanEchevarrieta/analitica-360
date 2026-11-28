@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { useRol } from "@/hooks/use-rol";
 import { formatoFechaHora, formatoPesos } from "@/lib/formato";
 import { abrirPdf, useAccionesFacturacion, useComprobantesDeVenta, useFacturacion, type Receptor } from "./use-facturacion";
@@ -22,6 +23,7 @@ export function FacturaVenta({ ventaId, anulada, telefono }: { ventaId: string; 
   const [email, setEmail] = useState<string | null>(null);
   const { getToken } = useAuth();
   const esDueno = useRol() === "dueno";
+  const confirmar = useConfirmar();
   const [conCliente, setConCliente] = useState(false);
   const [r, setR] = useState<Receptor>({ docTipo: 96, docNro: "", nombre: "", condicionIva: 5 });
 
@@ -89,9 +91,16 @@ export function FacturaVenta({ ventaId, anulada, telefono }: { ventaId: string; 
                   size="sm"
                   variant="ghost"
                   disabled={notaCredito.isPending}
-                  onClick={() => {
-                    if (window.confirm("¿Emitir una nota de crédito que anula esta factura? Se informa a ARCA y no se puede deshacer."))
+                  onClick={async () => {
+                    if (
+                      await confirmar({
+                        titulo: "¿Anular factura con Nota de Crédito?",
+                        descripcion: "Se informa a ARCA y esta acción no se puede deshacer.",
+                        confirmarTexto: "Emitir Nota de Crédito",
+                      })
+                    ) {
                       notaCredito.mutate(factura.id, { onSuccess: (c) => toast.success(`${c.nombre} ${c.numero} emitida`), onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo emitir") });
+                    }
                   }}
                 >
                   Anular con nota de crédito

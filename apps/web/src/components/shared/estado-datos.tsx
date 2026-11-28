@@ -12,11 +12,12 @@ export function CargandoFilas({ filas = 6 }: { filas?: number }) {
   );
 }
 
-export function SinDatos({ mensaje }: { mensaje: string }) {
+export function SinDatos({ mensaje, accion }: { mensaje: string; accion?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-      <Inbox className="size-8" aria-hidden />
-      <p>{mensaje}</p>
+    <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
+      <Inbox className="size-8 opacity-75" aria-hidden />
+      <p className="text-sm">{mensaje}</p>
+      {accion}
     </div>
   );
 }

@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 
-import { AlertTriangle, ArrowRight, Cake, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Cake, ClipboardList, Landmark, Plus, ShoppingCart, Sparkles } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
 import { formatoNumero, formatoMoneda } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import { useDashboard } from "../hooks/use-dashboard";
 import { AvisoMonotributo } from "@/features/analytics/components/MonotributoCard";
 
@@ -35,12 +37,24 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
 
   if (isPending) {
     return (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
-        <Skeleton className="col-span-2 h-72 lg:col-span-3" />
-        <Skeleton className="col-span-2 h-72 lg:col-span-1" />
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Cargando resumen">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-32 rounded-lg" />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-7 w-28" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-72 rounded-xl lg:col-span-2" />
+          <Skeleton className="h-72 rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -50,30 +64,30 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
     <div className="flex flex-col gap-4">
       <AvisoMonotributo />
 
-      {/* Acceso directo a Analítica Copilot */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Sparkles className="size-4" aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-semibold text-foreground">Analítica Copilot</h4>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                IA en vivo
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Consultá tus ventas, rentabilidad real y proyecciones de stock en lenguaje natural.
-            </p>
-          </div>
+      {/* Accesos rápidos operativos + acceso discreto a Copilot IA */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/ventas/nueva" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 shadow-xs")}>
+            <Plus className="size-3.5" aria-hidden /> Nueva venta
+          </Link>
+          <Link href="/pedidos/nuevo" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+            <ClipboardList className="size-3.5" aria-hidden /> Nuevo pedido
+          </Link>
+          <Link href="/caja" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+            <Landmark className="size-3.5" aria-hidden /> Caja
+          </Link>
+          <Link href="/compras/nueva" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden gap-1.5 sm:inline-flex")}>
+            <ShoppingCart className="size-3.5" aria-hidden /> Cargar compra
+          </Link>
         </div>
+
         <Link
           href="/ia"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
         >
-          <span>Preguntar a la IA</span>
-          <ArrowRight className="size-3.5" aria-hidden />
+          <Sparkles className="size-3.5 text-primary" aria-hidden />
+          <span>Analítica Copilot</span>
+          <ArrowRight className="size-3" aria-hidden />
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -153,15 +167,20 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
               <SinDatos mensaje="Ningún producto con stock bajo." />
             ) : (
               <>
-              <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {data.alertasStock.slice(0, MAX_STOCK_BAJO).map((p) => (
-                  <li key={p.nombre} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{p.nombre}</span>
-                    <span
-                      className={`font-medium tabular-nums ${p.stock <= 0 ? "text-destructive" : "text-amber-500"}`}
+                  <li key={p.nombre}>
+                    <Link
+                      href="/inventario"
+                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors hover:bg-muted/60"
                     >
-                      {formatoNumero(p.stock)}
-                    </span>
+                      <span className="truncate">{p.nombre}</span>
+                      <span
+                        className={`font-medium tabular-nums ${p.stock <= 0 ? "text-destructive" : "text-amber-500"}`}
+                      >
+                        {formatoNumero(p.stock)}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -187,11 +206,16 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
             {data.cumples.length === 0 ? (
               <SinDatos mensaje="No hay cumpleaños próximos." />
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-1.5">
                 {data.cumples.map((c) => (
-                  <li key={c.id} className="flex justify-between gap-2">
-                    <span className="truncate">{c.nombre}</span>
-                    <span className="text-muted-foreground">{c.dias === 0 ? "hoy" : `en ${c.dias} días`}</span>
+                  <li key={c.id}>
+                    <Link
+                      href={`/clientes/${c.id}`}
+                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors hover:bg-muted/60"
+                    >
+                      <span className="truncate">{c.nombre}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{c.dias === 0 ? "Hoy" : `en ${c.dias} d`}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>

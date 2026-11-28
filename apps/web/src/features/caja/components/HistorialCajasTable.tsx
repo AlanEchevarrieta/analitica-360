@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, FileText, Loader2, X } from "lucide-react";
+import { Clock, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatoPesos } from "@/lib/formato";
 import { useHistorialCajas, useReporteZ } from "../hooks/use-caja";
 import { TicketReporteXZ } from "./TicketReporteXZ";
@@ -120,37 +121,24 @@ export function HistorialCajasTable() {
       </div>
 
       {/* Modal para ver / reimprimir Reporte Z */}
-      {cajaSeleccionadaId && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-        >
-          <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <FileText className="size-5 text-indigo-600" />
-                <h3 className="text-sm font-semibold">Reporte Z Histórico</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCajaSeleccionadaId(null)}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-              >
-                <X className="size-5" />
-              </button>
+      <Dialog open={Boolean(cajaSeleccionadaId)} onOpenChange={(v) => !v && setCajaSeleccionadaId(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="mb-4">
+            <div className="flex items-center gap-2">
+              <FileText className="size-5 text-primary" aria-hidden />
+              <DialogTitle className="text-sm">Reporte Z Histórico</DialogTitle>
             </div>
+          </DialogHeader>
 
-            {cargandoZ || !reporteZ ? (
-              <div className="flex h-48 items-center justify-center text-xs text-muted-foreground animate-pulse">
-                <Loader2 className="size-5 animate-spin mr-2" /> Cargando reporte...
-              </div>
-            ) : (
-              <TicketReporteXZ reporte={reporteZ} />
-            )}
-          </div>
-        </div>
-      )}
+          {cargandoZ || !reporteZ ? (
+            <div className="flex h-48 items-center justify-center text-xs text-muted-foreground animate-pulse">
+              <Loader2 className="size-5 animate-spin mr-2" /> Cargando reporte...
+            </div>
+          ) : (
+            <TicketReporteXZ reporte={reporteZ} />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

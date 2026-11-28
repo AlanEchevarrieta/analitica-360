@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { useConfiguracionVenta, useUbicaciones } from "@/features/ventas/hooks/use-nueva-venta";
 import { FORMAS_PAGO } from "@/features/ventas/types/nueva-venta";
 import { useAccionesPedido } from "../hooks/use-pedidos";
@@ -71,20 +73,20 @@ function Despacho({
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="despacho-pago">Cómo pagó</Label>
-          <select id="despacho-pago" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={formaPago} onChange={(e) => setFormaPago(e.target.value)}>
+          <Select id="despacho-pago" tamano="sm" value={formaPago} onChange={(e) => setFormaPago(e.target.value)}>
             {medios.map((m) => (
               <option key={m.valor} value={m.valor}>
                 {m.etiqueta}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {lista.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="despacho-ubicacion">Sale de</Label>
-            <select
+            <Select
               id="despacho-ubicacion"
-              className="h-8 rounded-lg border bg-transparent px-2 text-sm"
+              tamano="sm"
               value={ubicacion || config.data?.ubicacionDefault || lista[0].nombre}
               onChange={(e) => setUbicacion(e.target.value)}
             >
@@ -93,7 +95,7 @@ function Despacho({
                   {u.nombre}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
       </div>
@@ -108,6 +110,7 @@ function Despacho({
 
 export function AccionesPedido({ pedido, acciones }: { pedido: PedidoDetalle; acciones: Acciones }) {
   const [despachando, setDespachando] = useState(false);
+  const confirmar = useConfirmar();
   const ejecutar = (m: { mutate: (v: undefined, o: { onSuccess: () => void; onError: (e: unknown) => void }) => void }, ok: string) =>
     m.mutate(undefined, { onSuccess: () => toast.success(ok), onError: (e) => toast.error(errorDe(e)) });
   const cancelable = ["nuevo", "en_preparacion", "listo_despacho"].includes(pedido.estado);
@@ -138,8 +141,14 @@ export function AccionesPedido({ pedido, acciones }: { pedido: PedidoDetalle; ac
         <Button
           variant="ghost"
           className="text-destructive"
-          onClick={() => {
-            if (window.confirm(`¿Cancelar el pedido ${pedido.numeroPedido}? No se puede deshacer.`)) {
+          onClick={async () => {
+            if (
+              await confirmar({
+                titulo: `¿Cancelar el pedido ${pedido.numeroPedido}?`,
+                descripcion: "El pedido pasará a estado cancelado y no se puede deshacer.",
+                confirmarTexto: "Cancelar pedido",
+              })
+            ) {
               ejecutar(acciones.cancelar, "Pedido cancelado");
             }
           }}

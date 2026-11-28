@@ -12,6 +12,7 @@ import {
   registrarRefrescadorSesion,
 } from "@/lib/api-client";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ConfirmarProvider } from "@/components/shared/confirm-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -144,9 +145,11 @@ export function Providers({ children, nonce }: { children: React.ReactNode; nonc
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange nonce={nonce}>
         <TooltipProvider>
-          <ObservadorSesion />
-          {children}
-          <Toaster />
+          <ConfirmarProvider>
+            <ObservadorSesion />
+            {children}
+            <Toaster />
+          </ConfirmarProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

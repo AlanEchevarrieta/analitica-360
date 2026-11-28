@@ -8,6 +8,7 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirmar } from "@/components/shared/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -52,6 +53,7 @@ export function PreciosMasivosVista() {
   const api = useApiFetch();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const confirmar = useConfirmar();
   const categorias = useCategorias();
   const [categoriaId, setCategoriaId] = useState("");
   const [modo, setModo] = useState<"porcentaje" | "margen">("porcentaje");
@@ -68,9 +70,15 @@ export function PreciosMasivosVista() {
     ejecutar.mutate({ ...pedido, confirmar: false }, { onSuccess: (resultado) => setVista({ pedido, resultado }), onError: (e) => toast.error(e.message) });
   }
 
-  function aplicar() {
+  async function aplicar() {
     if (!vista) return;
-    if (!window.confirm(`¿Actualizar el precio de ${vista.resultado.cambian} productos/variantes?`)) return;
+    const ok = await confirmar({
+      titulo: `¿Actualizar ${vista.resultado.cambian} precios?`,
+      descripcion: "Se aplicará la vista previa actual a los productos y variantes listados.",
+      confirmarTexto: "Actualizar precios",
+      variante: "default",
+    });
+    if (!ok) return;
     ejecutar.mutate(
       { ...vista.pedido, confirmar: true },
       {

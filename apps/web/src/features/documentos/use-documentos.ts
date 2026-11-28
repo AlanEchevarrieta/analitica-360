@@ -70,6 +70,28 @@ export interface DatosTicket {
   whatsappUrl: string;
 }
 
+const HOST_LOCAL = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]"]);
+
+/** Si la API devolvió un link a localhost mientras el usuario opera en otro dominio/puerto, usa el origen real del navegador. */
+export function ticketConOrigenActual(ticket: DatosTicket, originActual?: string): DatosTicket {
+  const origin = originActual || (typeof window !== "undefined" ? window.location.origin : "");
+  if (!origin || !ticket.token) return ticket;
+  try {
+    const parsed = new URL(ticket.linkPublico);
+    if (!HOST_LOCAL.has(parsed.hostname) || parsed.origin === origin) return ticket;
+  } catch {
+    return ticket;
+  }
+  const nuevoLink = `${origin.replace(/\/$/, "")}/ticket/${ticket.token}`;
+  const nuevoMensaje = ticket.mensajeWhatsApp.replaceAll(ticket.linkPublico, nuevoLink);
+  return {
+    ...ticket,
+    linkPublico: nuevoLink,
+    mensajeWhatsApp: nuevoMensaje,
+    whatsappUrl: `https://wa.me/${ticket.telefonoCliente ?? ""}?text=${encodeURIComponent(nuevoMensaje)}`,
+  };
+}
+
 export function useTicket(tipo: TipoDocumento, id: string | null) {
   const api = useApiFetch();
   const { orgId } = useAuth();

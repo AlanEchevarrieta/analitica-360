@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
 import { Paginacion } from "@/components/shared/paginacion";
@@ -13,6 +15,7 @@ import { ESTADOS, ORIGENES, type EstadoPedido, type OrigenPedido } from "../type
 import { EstadoPedidoBadge } from "./EstadoPedidoBadge";
 
 export function PedidosListado() {
+  const router = useRouter();
   const [pagina, setPagina] = useState(1);
   const [estado, setEstado] = useState<EstadoPedido | "">("");
   const [origen, setOrigen] = useState<OrigenPedido | "">("");
@@ -38,8 +41,9 @@ export function PedidosListado() {
               {e.etiqueta}
             </Button>
           ))}
-          <select
-            className="ml-auto h-8 rounded-lg border bg-transparent px-2 text-sm"
+          <Select
+            tamano="sm"
+            contenedorClassName="ml-auto w-auto"
             aria-label="Origen"
             value={origen}
             onChange={(e) => {
@@ -53,7 +57,7 @@ export function PedidosListado() {
                 {etiqueta}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {isPending ? (
@@ -61,7 +65,28 @@ export function PedidosListado() {
         ) : isError ? (
           <ErrorDatos error={error} onReintentar={() => refetch()} />
         ) : data.items.length === 0 ? (
-          <SinDatos mensaje={estado || origen ? "No hay pedidos con esos filtros." : "Todavía no hay pedidos."} />
+          <SinDatos
+            mensaje={estado || origen ? "No hay pedidos con esos filtros." : "Todavía no hay pedidos."}
+            accion={
+              estado || origen ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEstado("");
+                    setOrigen("");
+                    setPagina(1);
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : (
+                <Link href="/pedidos/nuevo" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground">
+                  Crear primer pedido
+                </Link>
+              )
+            }
+          />
         ) : (
           <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
             <Table>
@@ -78,7 +103,14 @@ export function PedidosListado() {
               </TableHeader>
               <TableBody>
                 {data.items.map((p) => (
-                  <TableRow key={p.id}>
+                  <TableRow
+                    key={p.id}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a,button")) return;
+                      router.push(`/pedidos/${p.id}`);
+                    }}
+                    className="cursor-pointer"
+                  >
                     <TableCell className="font-medium tabular-nums">
                       <Link prefetch={false} href={`/pedidos/${p.id}`} className="hover:underline">
                         {p.numeroPedido}

@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
+import { useQuery } from "@tanstack/react-query";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ArrowRight, Lock, Search, X } from "lucide-react";
+import { ArrowRight, Lock, Package, Search, Users, X } from "lucide-react";
 import { calcularModulosEfectivos } from "@analitica360/shared-types";
 import { useEsAdmin } from "@/features/admin/hooks/use-admin";
 import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
+import type { Cliente } from "@/features/clientes/hooks/use-clientes";
+import type { ListaProductos } from "@/features/productos/types";
+import { formatoPesos } from "@/lib/formato";
 import { useAcceso } from "@/hooks/use-acceso";
+import { useApiFetch } from "@/hooks/use-api";
 import { usePlan } from "@/hooks/use-plan";
 import { useRol } from "@/hooks/use-rol";
 import {
@@ -24,7 +30,7 @@ interface ResultadoPaleta {
   href: string;
   label: string;
   sublabel?: string;
-  categoria: "Acción rápida" | "Pantalla";
+  categoria: "Acción rápida" | "Pantalla" | "Producto" | "Cliente";
   icon: NavItem["icon"];
   bloqueado: boolean;
   planNombre?: string;
@@ -41,6 +47,8 @@ export function CommandPalette() {
   const listaRef = useRef<HTMLUListElement | null>(null);
   const router = useRouter();
 
+  const { orgId } = useAuth();
+  const api = useApiFetch();
   const { puede } = useAcceso();
   const plan = usePlan();
   const rol = useRol();
@@ -49,6 +57,23 @@ export function CommandPalette() {
   const actividades = configData?.actividades ?? ACTIVIDADES_POR_DEFECTO;
   const modulosEfectivos =
     configData?.modulosEfectivos ?? calcularModulosEfectivos(actividades, configData?.modulos);
+
+  const qBusqueda = busqueda.trim();
+  const buscarEntidades = abierto && qBusqueda.length >= 2 && Boolean(orgId);
+
+  const productosQuery = useQuery({
+    queryKey: ["cmd-productos", orgId, qBusqueda],
+    queryFn: () => api<ListaProductos>(`/productos?pagina=1&pageSize=5&estado=activos&orden=demanda&busqueda=${encodeURIComponent(qBusqueda)}`),
+    enabled: buscarEntidades && puede("productos"),
+    staleTime: 60_000,
+  });
+
+  const clientesQuery = useQuery({
+    queryKey: ["clientes", orgId],
+    queryFn: () => api<Cliente[]>("/clientes"),
+    enabled: buscarEntidades && puede("clientes"),
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -122,8 +147,37 @@ export function CommandPalette() {
       });
     }
 
-    return lista.slice(0, 14);
-  }, [busqueda, actividades, modulosEfectivos, esAdmin, rol, puede, plan]);
+    if (q.length >= 2) {
+      for (const prod of productosQuery.data?.items ?? []) {
+        lista.push({
+          id: `prod-${prod.id}`,
+          href: `/productos/${prod.id}`,
+          label: prod.nombre,
+          sublabel: prod.precioVenta != null ? `${formatoPesos(prod.precioVenta)} · stock ${prod.stock}` : `Stock ${prod.stock}`,
+          categoria: "Producto",
+          icon: Package,
+          bloqueado: false,
+        });
+      }
+
+      const cliCoinciden = (clientesQuery.data ?? [])
+        .filter((c) => c.nombre.toLowerCase().includes(q) || (c.telefono ?? "").includes(q))
+        .slice(0, 5);
+      for (const cli of cliCoinciden) {
+        lista.push({
+          id: `cli-${cli.id}`,
+          href: `/clientes/${cli.id}`,
+          label: cli.nombre,
+          sublabel: cli.telefono ? `Tel. ${cli.telefono}` : "Ficha del cliente",
+          categoria: "Cliente",
+          icon: Users,
+          bloqueado: false,
+        });
+      }
+    }
+
+    return lista.slice(0, 16);
+  }, [busqueda, actividades, modulosEfectivos, esAdmin, rol, puede, plan, productosQuery.data, clientesQuery.data]);
 
   const indiceSeguro = resultados.length > 0 ? Math.min(indiceActivo, resultados.length - 1) : 0;
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Loader2, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useRegistrarMovimiento } from "../hooks/use-caja";
@@ -19,8 +20,6 @@ export function ModalMovimientoCaja({ abierto, cajaId, onCerrar }: Props) {
   const [concepto, setConcepto] = useState("");
   const [comprobanteRef, setComprobanteRef] = useState("");
   const registrar = useRegistrarMovimiento();
-
-  if (!abierto) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,22 +53,11 @@ export function ModalMovimientoCaja({ abierto, cajaId, onCerrar }: Props) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-    >
-      <div className="relative w-full max-w-md rounded-2xl border bg-card p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h2 className="text-base font-semibold">Movimiento de Caja</h2>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+    <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Movimiento de Caja</DialogTitle>
+        </DialogHeader>
 
         {/* Selector de Tipo: Sangría (Egreso) vs Ingreso */}
         <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
@@ -149,7 +137,7 @@ export function ModalMovimientoCaja({ abierto, cajaId, onCerrar }: Props) {
             />
           </div>
 
-          <div className="mt-2 flex justify-end gap-2 border-t pt-3">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={onCerrar}>
               Cancelar
             </Button>
@@ -165,9 +153,9 @@ export function ModalMovimientoCaja({ abierto, cajaId, onCerrar }: Props) {
               {registrar.isPending && <Loader2 className="size-4 animate-spin mr-1.5" />}
               {tipo === "egreso" ? "Registrar Sangría" : "Registrar Ingreso"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
