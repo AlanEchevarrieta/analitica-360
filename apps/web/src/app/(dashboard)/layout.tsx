@@ -37,7 +37,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
             <EmpresaSwitcher />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-3 pb-20 sm:p-4 md:pb-6 min-w-0 max-w-full overflow-x-hidden">
+        <div className="flex flex-1 flex-col gap-4 p-3 pb-20 sm:p-4 md:pb-6 min-w-0 max-w-full overflow-x-clip">
           <AvisoCuenta />
           <GuardaDeRuta>{children}</GuardaDeRuta>
         </div>

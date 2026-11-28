@@ -229,8 +229,8 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
   );
 
   return (
-    <div className="grid gap-4 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
-      <Card>
+    <div className="grid gap-4 pb-4 lg:grid-cols-[1fr_380px] lg:pb-0">
+      <Card className="overflow-visible">
         <CardHeader>
           <CardTitle>Productos</CardTitle>
         </CardHeader>
@@ -329,8 +329,8 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         </CardContent>
       </Card>
 
-      {/* Celular/tablet: total y botón siempre a mano, sin bajar hasta el cobro. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t bg-background/95 p-3 backdrop-blur lg:hidden">
+      {/* Celular/tablet: total y botón siempre visibles encima de la barra móvil sin pisar el sidebar. */}
+      <div className="sticky bottom-16 z-30 -mx-3 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-3 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.12)] backdrop-blur-md sm:-mx-4 sm:px-4 md:bottom-0 lg:hidden">
         <div className="flex flex-col">
           <span className="text-xs text-muted-foreground">
             {unidades} {unidades === 1 ? "producto" : "productos"}

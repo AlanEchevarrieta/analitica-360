@@ -154,11 +154,18 @@ export const CopilotFloatingWidget: React.FC = () => {
         touchAction: 'none',
       };
 
+  const enNuevaVenta = pathname === '/ventas/nueva';
+
   return (
     <>
       {/* Ventana de Chat Flotante Adaptable para Mobile y Desktop */}
       {abierto && (
-        <div className="fixed bottom-20 sm:bottom-24 right-2 sm:right-6 z-50 w-[calc(100vw-1rem)] sm:w-[420px] h-[520px] sm:h-[580px] max-h-[80vh] rounded-2xl border border-border bg-card/95 text-card-foreground shadow-2xl shadow-black/60 flex flex-col overflow-hidden backdrop-blur-xl animate-in slide-in-from-bottom-5 fade-in duration-200">
+        <div
+          className={cn(
+            'fixed right-2 md:right-6 z-50 w-[calc(100vw-1rem)] sm:w-[420px] h-[520px] sm:h-[580px] max-h-[80vh] rounded-2xl border border-border bg-card/95 text-card-foreground shadow-2xl shadow-black/60 flex flex-col overflow-hidden backdrop-blur-xl animate-in slide-in-from-bottom-5 fade-in duration-200',
+            enNuevaVenta ? 'bottom-36 md:bottom-24 lg:bottom-24' : 'bottom-20 md:bottom-24',
+          )}
+        >
           <CopilotChatView esModal onCerrar={() => setAbierto(false)} />
         </div>
       )}
@@ -178,8 +185,8 @@ export const CopilotFloatingWidget: React.FC = () => {
           'fixed z-50 flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 border border-primary-foreground/20 cursor-grab active:cursor-grabbing select-none group transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           // Tamaño: más discreto en mobile (44px / h-11 w-11), estándar en desktop (52px / h-13 w-13)
           'h-11 w-11 sm:h-13 sm:w-13',
-          // Por encima de la barra móvil inferior
-          !posicion && 'bottom-20 right-3 sm:bottom-6 sm:right-6'
+          // Por encima de la barra móvil inferior (y de la barra sticky en Nueva Venta)
+          !posicion && (enNuevaVenta ? 'bottom-36 right-3 md:bottom-20 md:right-6 lg:bottom-6' : 'bottom-20 right-3 md:bottom-6 md:right-6')
         )}
         title={
           abierto
