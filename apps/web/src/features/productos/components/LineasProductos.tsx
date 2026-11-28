@@ -69,20 +69,16 @@ export function LineasProductos({
               <Plus />
             </Button>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-sm text-muted-foreground">$</span>
-            <InputPlata
-              className="w-28 text-right tabular-nums"
-             
-              aria-label={`${etiquetaPrecio} de ${l.nombre}`}
-              value={String(l.precioUnitario)}
-              onChange={(e) => {
-                const n = Number(e.target.value.replace(",", "."));
-                if (Number.isFinite(n) && n >= 0) onCambiar(l.clave, { precioUnitario: n });
-              }}
-            />
-          </div>
-          <span className="w-28 text-right font-medium tabular-nums">
+          <InputPlata
+            className="w-28 text-right tabular-nums"
+            aria-label={`${etiquetaPrecio} de ${l.nombre}`}
+            value={String(l.precioUnitario)}
+            onChange={(e) => {
+              const n = Number(e.target.value.replace(",", "."));
+              if (Number.isFinite(n) && n >= 0) onCambiar(l.clave, { precioUnitario: n });
+            }}
+          />
+          <span className="ml-auto w-24 text-right font-medium tabular-nums sm:ml-0 sm:w-28">
             {formatoPesos(l.cantidad * l.precioUnitario)}
           </span>
           <Button size="icon-sm" variant="ghost" aria-label={`Quitar ${l.nombre}`} onClick={() => onQuitar(l.clave)}>
