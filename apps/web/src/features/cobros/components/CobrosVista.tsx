@@ -36,6 +36,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { SegmentedTabs } from "@/components/shared/segmented-tabs";
 import { formatoFechaHora, formatoPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import {
@@ -255,13 +257,13 @@ export function CobrosVista() {
 
       {/* Tarjetas KPI Superiores */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/60 shadow-xs">
+        <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Cobrado este Mes</CardTitle>
+            <CardTitle className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Cobrado este Mes</CardTitle>
             <DollarSign className="size-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold tabular-nums tracking-tight">
               {metricasData ? formatoPesos(metricasData.totalBruto) : "$0"}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -270,39 +272,39 @@ export function CobrosVista() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-xs">
+        <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Comisiones Retenidas</CardTitle>
+            <CardTitle className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Comisiones Retenidas</CardTitle>
             <Percent className="size-4 text-amber-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold tabular-nums tracking-tight">
               {metricasData ? formatoPesos(metricasData.totalComisiones) : "$0"}
             </div>
             <p className="text-xs text-muted-foreground mt-1">Costo de intermediación financiera</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-xs">
+        <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Neto Acreditado</CardTitle>
-            <TrendingUp className="size-4 text-primary" />
+            <CardTitle className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Neto Acreditado</CardTitle>
+            <TrendingUp className="size-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary">
+            <div className="text-2xl font-bold tabular-nums tracking-tight text-foreground">
               {metricasData ? formatoPesos(metricasData.totalNeto) : "$0"}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Ingreso real a tus cuentas</p>
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Ingreso real a tus cuentas</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-xs">
+        <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pasarelas Activas</CardTitle>
+            <CardTitle className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pasarelas Activas</CardTitle>
             <ShieldCheck className="size-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold tabular-nums tracking-tight">
               {pasarelasConectadas.length} / 3
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -312,62 +314,17 @@ export function CobrosVista() {
         </Card>
       </div>
 
-      {/* Selector de Pestañas (Pill Navigation) */}
-      <div className="flex border-b border-border">
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setTabActiva("transacciones")}
-            className={cn(
-              "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-              tabActiva === "transacciones"
-                ? "border-primary text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <CreditCard className="size-4" /> Historial de Transacciones
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabActiva("generar")}
-            className={cn(
-              "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-              tabActiva === "generar"
-                ? "border-primary text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Zap className="size-4" /> Generar Link / QR Rápido
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabActiva("pasarelas")}
-            className={cn(
-              "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-              tabActiva === "pasarelas"
-                ? "border-primary text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Settings className="size-4" /> Configuración de Pasarelas
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabActiva("metricas")}
-            className={cn(
-              "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-              tabActiva === "metricas"
-                ? "border-primary text-primary font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Percent className="size-4" /> Comisiones & Auditoría
-          </button>
-        </div>
-      </div>
+      {/* Selector de Pestañas (Segmented Responsive Navigation) */}
+      <SegmentedTabs
+        valor={tabActiva}
+        onCambiar={setTabActiva}
+        opciones={[
+          { valor: "transacciones", etiqueta: "Movimientos", icono: CreditCard },
+          { valor: "generar", etiqueta: "Cobrar / QR", icono: Zap },
+          { valor: "pasarelas", etiqueta: "Pasarelas", icono: Settings },
+          { valor: "metricas", etiqueta: "Comisiones", icono: Percent },
+        ]}
+      />
 
       {/* CONTENIDO: PESTAÑA 1 - TRANSACCIONES */}
       {tabActiva === "transacciones" && (
@@ -377,42 +334,45 @@ export function CobrosVista() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Pasarela:</span>
-                <select
+                <Select
+                  tamano="sm"
+                  contenedorClassName="w-auto"
                   aria-label="Filtrar por pasarela"
                   value={filtroProveedor}
                   onChange={(e) => setFiltroProveedor(e.target.value)}
-                  className="rounded-md border bg-background px-2.5 py-1 text-sm shadow-xs"
                 >
                   <option value="todos">Todas</option>
                   <option value="mercadopago">Mercado Pago</option>
                   <option value="uala">Ualá Bis</option>
                   <option value="stripe">Stripe</option>
-                </select>
+                </Select>
               </div>
 
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Estado:</span>
-                <select
+                <Select
+                  tamano="sm"
+                  contenedorClassName="w-auto"
                   aria-label="Filtrar por estado"
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value)}
-                  className="rounded-md border bg-background px-2.5 py-1 text-sm shadow-xs"
                 >
                   <option value="todos">Todos</option>
                   <option value="aprobado">Aprobado</option>
                   <option value="pendiente">Pendiente</option>
                   <option value="rechazado">Rechazado</option>
                   <option value="expirado">Expirado</option>
-                </select>
+                </Select>
               </div>
 
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Canal / Origen:</span>
-                <select
+                <Select
+                  tamano="sm"
+                  contenedorClassName="w-auto"
                   aria-label="Filtrar por canal u origen"
                   value={filtroOrigen}
                   onChange={(e) => setFiltroOrigen(e.target.value)}
-                  className="rounded-md border bg-background px-2.5 py-1 text-sm shadow-xs"
                 >
                   <option value="todos">Todos los canales</option>
                   <option value="pedido_tienda">Tienda Online</option>
@@ -420,7 +380,7 @@ export function CobrosVista() {
                   <option value="cobro_cuenta_corriente">Cuenta Corriente</option>
                   <option value="reserva_turno">Turnos / Seña</option>
                   <option value="link_rapido">Link Rápido</option>
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -435,6 +395,28 @@ export function CobrosVista() {
           </div>
 
           {/* Tabla de Cobros */}
+          {cargandoTx ? (
+            <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground shadow-xs">
+              Cargando transacciones...
+            </div>
+          ) : !txData?.transacciones.length ? (
+            <div className="rounded-lg border bg-card p-8 text-center shadow-xs">
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                <CreditCard className="size-8 text-muted-foreground/60" aria-hidden />
+                <p className="font-medium text-foreground">No hay transacciones registradas</p>
+                <p className="text-xs text-muted-foreground">
+                  Generá tu primer link de cobro o recibí pedidos en la tienda online para verlos acá en tiempo real.
+                </p>
+                <Button
+                  size="sm"
+                  onClick={() => setTabActiva("generar")}
+                  className="mt-2"
+                >
+                  Generar link de cobro
+                </Button>
+              </div>
+            </div>
+          ) : (
           <div className="rounded-lg border bg-card shadow-xs overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
@@ -451,33 +433,7 @@ export function CobrosVista() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {cargandoTx ? (
-                  <tr>
-                    <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                      Cargando transacciones...
-                    </td>
-                  </tr>
-                ) : !txData?.transacciones.length ? (
-                  <tr>
-                    <td colSpan={9} className="p-8 text-center">
-                      <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                        <CreditCard className="size-8 text-muted-foreground/60" />
-                        <p className="font-medium text-foreground">No hay transacciones registradas</p>
-                        <p className="text-xs text-muted-foreground">
-                          Generá tu primer link de cobro o recibí pedidos en la tienda online para verlos acá en tiempo real.
-                        </p>
-                        <Button
-                          size="sm"
-                          onClick={() => setTabActiva("generar")}
-                          className="mt-2"
-                        >
-                          Generar link de cobro
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  txData.transacciones.map((t) => (
+                {txData.transacciones.map((t) => (
                     <tr key={t.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
                         {formatoFechaHora(t.createdAt)}
@@ -548,10 +504,11 @@ export function CobrosVista() {
                       </td>
                     </tr>
                   ))
-                )}
+                }
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 
