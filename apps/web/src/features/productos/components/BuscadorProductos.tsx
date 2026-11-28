@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatoNumero, formatoPesos } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import { useApiFetch } from "@/hooks/use-api";
 import { useProductos } from "../hooks/use-productos";
 import { useVariantes } from "../hooks/use-variantes";
@@ -164,8 +165,9 @@ export function BuscadorProductos({
           <div className="relative">
             <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
             <Input
+              id="pos-buscador-productos"
               className="pl-8"
-              placeholder={catalogo.isPending ? "Cargando productos…" : "Buscar producto o código"}
+              placeholder={catalogo.isPending ? "Cargando productos…" : "Buscar producto o código (F2)"}
               aria-label="Buscar producto"
               value={busqueda}
               disabled={catalogo.isPending}
@@ -234,34 +236,51 @@ export function BuscadorProductos({
         )}
       </div>
       {masVendidos.length > 0 && (
-        <div className="flex flex-wrap gap-2" aria-label="Más vendidos">
-          {masVendidos.map((p) => (
-            <div key={p.id} className="flex">
-              <Button
-                size="sm"
-                variant="secondary"
-                className={permitirNuevaVariante && !p.usaVariantes ? "rounded-r-none" : undefined}
-                disabled={cargandoId === p.id}
-                onClick={() => void elegir(p)}
-                title={`${p.vendidos} vendidos en 90 días · stock ${p.stock}`}
-              >
-                {cargandoId === p.id && <Loader2 className="animate-spin" aria-hidden />}
-                {p.nombre}
-              </Button>
-              {permitirNuevaVariante && !p.usaVariantes && (
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Más vendidos">
+          {masVendidos.map((p) => {
+            const precio = precioDe(p, null);
+            const esPresupuesto = p.esServicio && p.modoPrecio === "a_presupuestar";
+            return (
+              <div key={p.id} className="flex min-w-0 items-stretch">
                 <Button
+                  type="button"
                   size="sm"
                   variant="secondary"
-                  className="rounded-l-none border-l border-background/40 px-2"
-                  aria-label={`${p.nombre} con variantes`}
-                  title="Llegó en distintos colores, talles…: crear variantes"
-                  onClick={() => setEligiendo({ producto: p, variantes: [], convertir: true })}
+                  className={cn(
+                    "h-auto min-h-14 w-full min-w-0 flex-1 flex-col items-start justify-between gap-1 overflow-hidden whitespace-normal border border-border/70 px-3 py-2 text-left transition-transform active:scale-[0.98]",
+                    permitirNuevaVariante && !p.usaVariantes && "rounded-r-none border-r-0",
+                  )}
+                  disabled={cargandoId === p.id}
+                  onClick={() => void elegir(p)}
+                  title={`${p.vendidos} vendidos en 90 días · stock ${p.stock}`}
                 >
-                  <Layers aria-hidden />
+                  <span className="flex w-full min-w-0 items-start justify-between gap-1 text-xs font-medium leading-tight">
+                    <span className="line-clamp-2 break-words">{p.nombre}</span>
+                    {cargandoId === p.id && <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />}
+                  </span>
+                  <span className="flex w-full items-center justify-between gap-1 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-semibold text-foreground/90">
+                      {esPresupuesto ? "A presupuestar" : formatoPesos(precio)}
+                    </span>
+                    {!p.esServicio && <span>{p.stock} u.</span>}
+                  </span>
                 </Button>
-              )}
-            </div>
-          ))}
+                {permitirNuevaVariante && !p.usaVariantes && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-auto rounded-l-none border border-l-border/50 border-border/70 px-2"
+                    aria-label={`${p.nombre} con variantes`}
+                    title="Llegó en distintos colores, talles…: crear variantes"
+                    onClick={() => setEligiendo({ producto: p, variantes: [], convertir: true })}
+                  >
+                    <Layers className="size-3.5" aria-hidden />
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
