@@ -80,14 +80,14 @@ export function VentasListado() {
               <TableHeader>
                 <TableRow>
                   <TableHead>N°</TableHead>
-                  <TableHead className="hidden md:table-cell">Fecha</TableHead>
-                  <TableHead className="hidden md:table-cell">Cliente</TableHead>
-                  <TableHead className="hidden md:table-cell">Productos</TableHead>
-                  <TableHead className="hidden md:table-cell">Pago</TableHead>
-                  <TableHead className="hidden lg:table-cell">Ubicación</TableHead>
-                  <TableHead className="hidden lg:table-cell">Cargó</TableHead>
+                  <TableHead className="hidden lg:table-cell">Fecha</TableHead>
+                  <TableHead className="hidden lg:table-cell">Cliente</TableHead>
+                  <TableHead className="hidden lg:table-cell">Productos</TableHead>
+                  <TableHead className="hidden lg:table-cell">Pago</TableHead>
+                  <TableHead className="hidden xl:table-cell">Ubicación</TableHead>
+                  <TableHead className="hidden xl:table-cell">Cargó</TableHead>
                   <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="hidden md:table-cell">Estado</TableHead>
+                  <TableHead className="hidden lg:table-cell">Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -97,30 +97,30 @@ export function VentasListado() {
                       <Link prefetch={false} href={`/ventas/${v.id}`} className="font-medium hover:underline">
                         {v.numeroVenta ?? "Ver"}
                       </Link>
-                      {/* En el celular las columnas secundarias van debajo del número. */}
-                      <div className="mt-0.5 max-w-[55vw] truncate text-xs text-muted-foreground md:hidden">
+                      {/* En celular y tablet las columnas secundarias van debajo del número. */}
+                      <div className="mt-0.5 max-w-[55vw] truncate text-xs text-muted-foreground lg:hidden">
                         {formatoFechaHora(v.fecha)}
                         {v.clienteNombre ? ` · ${v.clienteNombre}` : ""}
                         {v.ubicacion ? ` · ${v.ubicacion}` : ""}
                         {v.cargadoPor ? ` · ${v.cargadoPor}` : ""}
                       </div>
-                      <div className="max-w-[55vw] truncate text-xs text-muted-foreground md:hidden">{v.productos}</div>
+                      <div className="max-w-[55vw] truncate text-xs text-muted-foreground lg:hidden">{v.productos}</div>
                     </TableCell>
-                    <TableCell className="hidden whitespace-nowrap tabular-nums md:table-cell">{formatoFechaHora(v.fecha)}</TableCell>
-                    <TableCell className="hidden md:table-cell">{v.clienteNombre ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
-                    <TableCell className="hidden max-w-72 truncate md:table-cell lg:max-w-52" title={v.productos}>
+                    <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">{formatoFechaHora(v.fecha)}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{v.clienteNombre ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
+                    <TableCell className="hidden max-w-72 truncate lg:table-cell xl:max-w-52" title={v.productos}>
                       {v.productos}
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{ETIQUETA_FORMA[v.formaPago] ?? v.formaPago}</TableCell>
-                    <TableCell className="hidden lg:table-cell">{v.ubicacion ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
-                    <TableCell className="hidden lg:table-cell">{v.cargadoPor ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
-                    <TableCell className="text-right align-top font-medium tabular-nums md:align-middle">
+                    <TableCell className="hidden lg:table-cell">{ETIQUETA_FORMA[v.formaPago] ?? v.formaPago}</TableCell>
+                    <TableCell className="hidden xl:table-cell">{v.ubicacion ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
+                    <TableCell className="hidden xl:table-cell">{v.cargadoPor ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
+                    <TableCell className="text-right align-top font-medium tabular-nums lg:align-middle">
                       {formatoPesos(v.total)}
-                      <div className="mt-0.5 text-xs font-normal md:hidden">
+                      <div className="mt-0.5 text-xs font-normal lg:hidden">
                         <EstadoVenta venta={v} />
                       </div>
                     </TableCell>
-                    <TableCell className="hidden whitespace-nowrap md:table-cell">
+                    <TableCell className="hidden whitespace-nowrap lg:table-cell">
                       <EstadoVenta venta={v} />
                     </TableCell>
                   </TableRow>

@@ -109,11 +109,11 @@ export function ProductosListado() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Producto</TableHead>
-                  <TableHead className="hidden md:table-cell">Categoría</TableHead>
+                  <TableHead className="hidden lg:table-cell">Categoría</TableHead>
                   <TableHead className="text-right">Precio</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Costo</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Margen</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Vendidos (90 días)</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Costo</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Margen</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Vendidos (90 días)</TableHead>
                   <TableHead className="text-right">Stock</TableHead>
                 </TableRow>
               </TableHeader>
@@ -131,10 +131,10 @@ export function ProductosListado() {
                         {p.esServicio && <span className="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-normal text-sky-700 dark:text-sky-300">Servicio</span>}
                         {p.esKit && <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-normal text-primary">Kit</span>}
                         <span className="block text-xs font-normal text-muted-foreground">{p.usaVariantes ? "SKU por variante" : (p.sku ?? "")}</span>
-                        {/* En el celular la categoría va debajo del nombre. */}
-                        {p.categoriaNombre && <span className="block text-xs font-normal text-muted-foreground md:hidden">{p.categoriaNombre}</span>}
+                        {/* En celular y tablet la categoría va debajo del nombre. */}
+                        {p.categoriaNombre && <span className="block text-xs font-normal text-muted-foreground lg:hidden">{p.categoriaNombre}</span>}
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground md:table-cell">{p.categoriaNombre ?? "—"}</TableCell>
+                      <TableCell className="hidden text-muted-foreground lg:table-cell">{p.categoriaNombre ?? "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {p.esServicio && p.modoPrecio === "a_presupuestar" ? (
                           <span className="text-muted-foreground">A presupuestar</span>
@@ -144,11 +144,11 @@ export function ProductosListado() {
                           `${formatoPesos(p.precioVenta)}${p.esServicio && p.modoPrecio === "por_hora" ? " / h" : ""}`
                         )}
                       </TableCell>
-                      <TableCell className="hidden text-right tabular-nums text-muted-foreground md:table-cell">
+                      <TableCell className="hidden text-right tabular-nums text-muted-foreground lg:table-cell">
                         {p.costo == null ? "—" : formatoPesos(p.costo)}
                       </TableCell>
-                      <TableCell className="hidden text-right tabular-nums md:table-cell">{m == null ? "—" : `${m}%`}</TableCell>
-                      <TableCell className="hidden text-right tabular-nums md:table-cell">{formatoNumero(p.vendidos)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums lg:table-cell">{m == null ? "—" : `${m}%`}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatoNumero(p.vendidos)}</TableCell>
                       {p.esServicio ? (
                         <TableCell className="text-right text-xs text-muted-foreground">{p.duracionMin ? `${p.duracionMin} min` : "—"}</TableCell>
                       ) : (
