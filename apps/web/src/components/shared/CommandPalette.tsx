@@ -164,12 +164,12 @@ export function CommandPalette() {
         type="button"
         onClick={abrirPaleta}
         aria-label="Buscar secciones o acciones (Ctrl+K)"
-        className="inline-flex h-8 items-center gap-2 rounded-lg border border-border/80 bg-muted/40 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer sm:w-56 md:w-64"
+        className="inline-flex h-8 items-center gap-2 rounded-lg border border-border/80 bg-muted/40 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer lg:w-64"
       >
         <Search className="size-3.5 shrink-0" aria-hidden />
-        <span className="hidden sm:inline truncate">Ir a sección o acción...</span>
-        <span className="sm:hidden">Buscar</span>
-        <kbd className="ml-auto hidden rounded border border-border bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
+        <span className="hidden lg:inline truncate">Ir a sección o acción...</span>
+        <span className="lg:hidden">Buscar</span>
+        <kbd className="ml-auto hidden rounded border border-border bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground lg:inline-block">
           Ctrl K
         </kbd>
       </button>

@@ -9,7 +9,7 @@ import { SoloCliente } from "./solo-cliente";
  */
 export function EmpresaSwitcher() {
   return (
-    <div id="tour-empresa" className="flex items-center min-w-0 max-w-[125px] sm:max-w-[200px] md:max-w-[240px]">
+    <div id="tour-empresa" className="flex items-center min-w-0 max-w-[114px] sm:max-w-[180px] lg:max-w-[240px]">
       <SoloCliente reserva={<span className="block h-8 w-20 sm:w-36 rounded-md bg-muted/50" aria-hidden />}>
         <OrganizationSwitcher
           hidePersonal

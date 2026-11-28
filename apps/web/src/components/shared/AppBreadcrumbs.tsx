@@ -27,8 +27,8 @@ export function AppBreadcrumbs() {
 
   return (
     <>
-      {/* Desktop / Tablet: breadcrumb completo */}
-      <nav aria-label="Ubicación actual" className="hidden min-w-0 flex-1 items-center gap-1 text-sm sm:flex">
+      {/* Desktop: breadcrumb completo */}
+      <nav aria-label="Ubicación actual" className="hidden min-w-0 flex-1 items-center gap-1 text-sm lg:flex">
         {items.map((item, idx) => (
           <div key={item.href} className="flex min-w-0 items-center gap-1">
             {idx > 0 && <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden />}
@@ -48,8 +48,8 @@ export function AppBreadcrumbs() {
         ))}
       </nav>
 
-      {/* Mobile: botón de volver si es subruta + título actual */}
-      <div className="flex min-w-0 flex-1 items-center gap-1 text-sm sm:hidden">
+      {/* Mobile / Tablet: botón de volver si es subruta + título actual */}
+      <div className="flex min-w-0 flex-1 items-center gap-1 text-sm lg:hidden">
         {padre ? (
           <Link
             href={padre.href}
