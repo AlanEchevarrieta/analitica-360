@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
 import { esES } from "@clerk/localizations";
 import { Providers } from "@/components/providers";
+import { clerkAparienciaAnalitica } from "@/lib/clerk-appearance";
 import { COOKIE_PALETA, esPaleta } from "@/lib/paletas";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <ClerkProvider
       dynamic
       localization={esES}
+      appearance={clerkAparienciaAnalitica}
       // Cuenta nueva sin empresa: Clerk pide elegir/crear organización; ese paso es nuestra bienvenida (registro con prueba gratis).
       taskUrls={{ "choose-organization": "/bienvenida" }}
     >
