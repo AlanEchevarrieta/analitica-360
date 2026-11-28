@@ -94,7 +94,7 @@ export function NuevaCompraForm() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
       <div className="flex flex-col gap-4">
-        <Card>
+        <Card className="overflow-visible">
           <CardHeader>
             <CardTitle>Productos comprados</CardTitle>
           </CardHeader>

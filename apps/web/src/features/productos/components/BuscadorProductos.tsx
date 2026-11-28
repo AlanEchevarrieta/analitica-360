@@ -159,26 +159,28 @@ export function BuscadorProductos({
   return (
     <div className="flex flex-col gap-3">
       {camara && <EscanerCamara onCodigo={(c) => void onCodigoCamara(c)} onCerrar={() => setCamara(false)} />}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-          <Input
-            className="pl-8"
-            placeholder={catalogo.isPending ? "Cargando productos…" : "Buscar producto o código"}
-            aria-label="Buscar producto"
-            value={busqueda}
-            disabled={catalogo.isPending}
-            onChange={(e) => setBusqueda(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                void onEnter();
-              }
-            }}
-            autoFocus
-          />
+      <div className="relative flex gap-2">
+        <div className="flex-1">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+            <Input
+              className="pl-8"
+              placeholder={catalogo.isPending ? "Cargando productos…" : "Buscar producto o código"}
+              aria-label="Buscar producto"
+              value={busqueda}
+              disabled={catalogo.isPending}
+              onChange={(e) => setBusqueda(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void onEnter();
+                }
+              }}
+              autoFocus
+            />
+          </div>
           {busqueda.trim() && (
-            <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+            <ul className="absolute left-0 right-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-md border bg-popover shadow-md">
               {resultados.length === 0 ? (
                 <li className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</li>
               ) : (
@@ -186,11 +188,11 @@ export function BuscadorProductos({
                   <li key={p.id} className="flex items-center">
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
+                      className="flex min-w-0 flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-muted sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                       onClick={() => void elegir(p)}
                     >
-                      <span className="truncate">{p.nombre}</span>
-                      <span className="flex shrink-0 items-center gap-3 tabular-nums">
+                      <span className="w-full truncate font-medium sm:w-auto sm:font-normal">{p.nombre}</span>
+                      <span className="flex shrink-0 items-center gap-3 text-xs tabular-nums sm:text-sm">
                         {p.esServicio ? (
                           <span className="text-muted-foreground">servicio{p.duracionMin ? ` · ${p.duracionMin} min` : ""}</span>
                         ) : (

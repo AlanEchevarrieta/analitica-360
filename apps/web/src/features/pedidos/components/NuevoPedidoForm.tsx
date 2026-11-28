@@ -84,7 +84,7 @@ export function NuevoPedidoForm() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <Card>
+      <Card className="overflow-visible">
         <CardHeader>
           <CardTitle>Productos</CardTitle>
         </CardHeader>
