@@ -259,12 +259,12 @@ export function useAccionesAdmin() {
 }
 
 export const NOMBRE_ALERTA: Record<AlertaEmpresa, { texto: string; clase: string }> = {
-  vencida: { texto: "Vencida", clase: "bg-red-500/15 text-red-400" },
-  vence_pronto: { texto: "Vence pronto", clase: "bg-amber-500/15 text-amber-400" },
-  prueba_termina: { texto: "Termina la prueba", clase: "bg-amber-500/15 text-amber-400" },
-  sin_suscripcion: { texto: "Sin plan", clase: "bg-red-500/15 text-red-400" },
-  sin_actividad: { texto: "Sin actividad", clase: "bg-zinc-500/20 text-zinc-300" },
-  ventas_bajan: { texto: "Ventas en baja", clase: "bg-orange-500/15 text-orange-400" },
+  vencida: { texto: "Vencida", clase: "bg-red-500/15 text-red-700 dark:text-red-400" },
+  vence_pronto: { texto: "Vence pronto", clase: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  prueba_termina: { texto: "Termina la prueba", clase: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  sin_suscripcion: { texto: "Sin plan", clase: "bg-red-500/15 text-red-700 dark:text-red-400" },
+  sin_actividad: { texto: "Sin actividad", clase: "bg-muted text-muted-foreground" },
+  ventas_bajan: { texto: "Ventas en baja", clase: "bg-orange-500/15 text-orange-700 dark:text-orange-400" },
 };
 
 export const NOMBRE_ESTADO: Record<string, string> = {

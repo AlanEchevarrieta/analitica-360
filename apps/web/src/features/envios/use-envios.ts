@@ -5,7 +5,47 @@ import { useAuth } from "@clerk/nextjs";
 import { useApiFetch } from "@/hooks/use-api";
 import { apiArchivo } from "@/lib/api-client";
 
-// Espejo de apps/api/src/modules/envios (envios.service.ts).
+export type ProveedorEnvio = "andreani" | "correo_argentino" | "zipnova";
+
+export interface ConfigZipnovaResumen {
+  conectado: boolean;
+  cuentaId: number;
+  origenId: number | null;
+  verificadoEn: string | null;
+  urlAvisos: string | null;
+}
+
+export interface ConfigAndreaniResumen {
+  conectado: boolean;
+  usuario: string;
+  cliente: string;
+  contratoDomicilio: string;
+  contratoSucursal: string | null;
+  cpOrigen: string;
+  provinciaOrigen: string;
+  localidadOrigen: string;
+  calleOrigen: string;
+  numeroOrigen: string;
+  sucursalOrigen: string | null;
+  sandbox: boolean;
+  verificadoEn: string | null;
+}
+
+export interface ConfigCorreoArgentinoResumen {
+  conectado: boolean;
+  usuario: string;
+  customerId: string;
+  cpOrigen: string;
+  remitenteNombre: string;
+  remitenteEmail: string;
+  provinciaOrigen: string;
+  localidadOrigen: string;
+  calleOrigen: string;
+  alturaOrigen: string;
+  sandbox: boolean;
+  verificadoEn: string | null;
+}
+
 export interface ConfigEnvios {
   proveedor: string;
   cuentaId: number;
@@ -17,9 +57,21 @@ export interface ConfigEnvios {
   urlAvisos: string | null;
 }
 
+export interface PreferenciasEnvios {
+  enTienda: boolean;
+  gratisDesde: number | null;
+  pesoDefectoGr: number;
+}
+
 export interface EstadoEnvios {
   disponible: boolean;
   config: ConfigEnvios | null;
+  preferencias: PreferenciasEnvios;
+  proveedores: {
+    zipnova: ConfigZipnovaResumen | null;
+    andreani: ConfigAndreaniResumen | null;
+    correoArgentino: ConfigCorreoArgentinoResumen | null;
+  };
 }
 
 export interface GuardarEnvios {
@@ -30,6 +82,50 @@ export interface GuardarEnvios {
   enTienda: boolean;
   gratisDesde: number | null;
   pesoDefectoGr: number;
+}
+
+export interface GuardarAndreani {
+  usuario: string;
+  clave: string | null;
+  cliente: string;
+  contratoDomicilio: string;
+  contratoSucursal: string | null;
+  cpOrigen: string;
+  provinciaOrigen: string;
+  localidadOrigen: string;
+  calleOrigen: string;
+  numeroOrigen: string;
+  sucursalOrigen: string | null;
+  sandbox: boolean;
+  enTienda?: boolean;
+  gratisDesde?: number | null;
+  pesoDefectoGr?: number;
+}
+
+export interface GuardarCorreoArgentino {
+  usuario: string;
+  clave: string | null;
+  customerId: string;
+  cpOrigen: string;
+  remitenteNombre: string;
+  remitenteEmail: string;
+  provinciaOrigen: string;
+  localidadOrigen: string;
+  calleOrigen: string;
+  alturaOrigen: string;
+  sandbox: boolean;
+  enTienda?: boolean;
+  gratisDesde?: number | null;
+  pesoDefectoGr?: number;
+}
+
+export interface OpcionEnvioPedido {
+  codigo: string;
+  transportista: string;
+  servicio: string;
+  precio: number;
+  llegada: string | null;
+  proveedor?: ProveedorEnvio;
 }
 
 export interface EnvioCreado {
@@ -48,9 +144,28 @@ export function useAccionesEnvios() {
   const api = useApiFetch();
   const queryClient = useQueryClient();
   const refrescar = () => void queryClient.invalidateQueries({ queryKey: ["envios"] });
-  const guardar = useMutation({ mutationFn: (c: GuardarEnvios) => api<EstadoEnvios>("/envios", { method: "PUT", body: JSON.stringify(c) }), onSuccess: refrescar });
-  const desconectar = useMutation({ mutationFn: () => api<void>("/envios", { method: "DELETE" }), onSuccess: refrescar });
-  return { guardar, desconectar };
+  const guardar = useMutation({
+    mutationFn: (c: GuardarEnvios) => api<EstadoEnvios>("/envios", { method: "PUT", body: JSON.stringify(c) }),
+    onSuccess: refrescar,
+  });
+  const guardarAndreani = useMutation({
+    mutationFn: (c: GuardarAndreani) => api<EstadoEnvios>("/envios/andreani", { method: "PUT", body: JSON.stringify(c) }),
+    onSuccess: refrescar,
+  });
+  const guardarCorreoArgentino = useMutation({
+    mutationFn: (c: GuardarCorreoArgentino) => api<EstadoEnvios>("/envios/correo-argentino", { method: "PUT", body: JSON.stringify(c) }),
+    onSuccess: refrescar,
+  });
+  const guardarPreferencias = useMutation({
+    mutationFn: (p: PreferenciasEnvios) => api<EstadoEnvios>("/envios/preferencias", { method: "PATCH", body: JSON.stringify(p) }),
+    onSuccess: refrescar,
+  });
+  const desconectar = useMutation({
+    mutationFn: (proveedor?: "andreani" | "correo-argentino" | "zipnova") =>
+      api<void>(proveedor ? `/envios/${proveedor}` : "/envios", { method: "DELETE" }),
+    onSuccess: refrescar,
+  });
+  return { guardar, guardarAndreani, guardarCorreoArgentino, guardarPreferencias, desconectar };
 }
 
 export function useAccionesEnvioPedido(pedidoId: string) {
@@ -60,9 +175,22 @@ export function useAccionesEnvioPedido(pedidoId: string) {
     void queryClient.invalidateQueries({ queryKey: ["pedido"] });
     void queryClient.invalidateQueries({ queryKey: ["pedidos"] });
   };
-  const crear = useMutation({ mutationFn: () => api<EnvioCreado>(`/pedidos/${pedidoId}/envio`, { method: "POST" }), onSuccess: refrescar });
-  const actualizar = useMutation({ mutationFn: () => api<EnvioCreado>(`/pedidos/${pedidoId}/envio/actualizar`, { method: "POST" }), onSuccess: refrescar });
-  return { crear, actualizar };
+  const cotizar = useMutation({
+    mutationFn: () => api<{ opciones: OpcionEnvioPedido[] }>(`/pedidos/${pedidoId}/envio/cotizar`),
+  });
+  const crear = useMutation({
+    mutationFn: (codigo?: string) =>
+      api<EnvioCreado>(`/pedidos/${pedidoId}/envio`, {
+        method: "POST",
+        body: codigo ? JSON.stringify({ codigo }) : undefined,
+      }),
+    onSuccess: refrescar,
+  });
+  const actualizar = useMutation({
+    mutationFn: () => api<EnvioCreado>(`/pedidos/${pedidoId}/envio/actualizar`, { method: "POST" }),
+    onSuccess: refrescar,
+  });
+  return { cotizar, crear, actualizar };
 }
 
 /** Abre la etiqueta en otra pestaña para imprimirla. */
@@ -73,7 +201,7 @@ export async function abrirEtiqueta(pedidoId: string, token: string | null) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Nombre en criollo del estado de Zipnova (igual que NOMBRE_ESTADO de la API). */
+/** Nombre en criollo del estado del envío (Zipnova, Andreani y Correo Argentino). */
 export const NOMBRE_ESTADO: Record<string, string> = {
   new: "Creado",
   documentation_ready: "Etiqueta lista",
@@ -96,4 +224,5 @@ export const NOMBRE_ESTADO: Record<string, string> = {
   returned_to_seller: "Devuelto",
   lost: "Perdido",
   lost_in_carrier: "Perdido por el correo",
+  PREIMPOSED: "Pre-imposición generada",
 };

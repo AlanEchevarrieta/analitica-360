@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useGuardarConfiguracion, type Configuracion } from "../hooks/use-configuracion";
 
 const aviso = { onSuccess: () => toast.success("Guardado"), onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "No se pudo guardar") };
+const SELECT = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function Campo({ id, etiqueta, valor, onCambiar, ...extra }: { id: string; etiqueta: string; valor: string; onCambiar: (v: string) => void } & Partial<React.ComponentProps<typeof Input>>) {
   return (
@@ -66,7 +67,7 @@ export function FiscalConfig({ config }: { config: Configuracion }) {
     <div className="grid max-w-xl gap-3 sm:grid-cols-3">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="fis-condicion">Condición fiscal</Label>
-        <select id="fis-condicion" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={f.condicion} onChange={(e) => setF({ ...f, condicion: e.target.value })}>
+        <select id="fis-condicion" className={SELECT} value={f.condicion} onChange={(e) => setF({ ...f, condicion: e.target.value })}>
           <option value="monotributo">Monotributo</option>
           <option value="responsable_inscripto">Responsable inscripto</option>
           <option value="exento">Exento</option>
@@ -76,7 +77,7 @@ export function FiscalConfig({ config }: { config: Configuracion }) {
       {f.condicion === "monotributo" && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="fis-categoria">Categoría</Label>
-          <select id="fis-categoria" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
+          <select id="fis-categoria" className={SELECT} value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
             <option value="">Elegí…</option>
             {["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((c) => (
               <option key={c} value={c}>
@@ -91,7 +92,7 @@ export function FiscalConfig({ config }: { config: Configuracion }) {
       </p>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="fis-pais">País</Label>
-        <select id="fis-pais" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={f.pais} onChange={(e) => setF({ ...f, pais: e.target.value })}>
+        <select id="fis-pais" className={SELECT} value={f.pais} onChange={(e) => setF({ ...f, pais: e.target.value })}>
           <option value="argentina">Argentina</option>
           <option value="peru">Perú</option>
           <option value="colombia">Colombia</option>
@@ -100,7 +101,7 @@ export function FiscalConfig({ config }: { config: Configuracion }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="fis-dolar">Dólar para ver en US$</Label>
-        <select id="fis-dolar" className="h-8 rounded-lg border bg-transparent px-2 text-sm" value={f.dolar} onChange={(e) => setF({ ...f, dolar: e.target.value })}>
+        <select id="fis-dolar" className={SELECT} value={f.dolar} onChange={(e) => setF({ ...f, dolar: e.target.value })}>
           <option value="blue">Blue</option>
           <option value="oficial">Oficial (BNA)</option>
           <option value="bolsa">MEP</option>

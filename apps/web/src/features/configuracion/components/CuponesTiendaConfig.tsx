@@ -105,7 +105,7 @@ export function CuponesTiendaConfig() {
             <Label htmlFor="cupon-valor">Descuento</Label>
             <div className="flex gap-1.5">
               <InputPlata formato={form.tipo === "monto"} id="cupon-valor" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value.replace(/[^\d.]/g, "") })} />
-              <select aria-label="Tipo de descuento" className="h-9 rounded-lg border bg-transparent px-2 text-sm" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as Cupon["tipo"] })}>
+              <select aria-label="Tipo de descuento" className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as Cupon["tipo"] })}>
                 <option value="porcentaje">%</option>
                 <option value="monto">$</option>
               </select>

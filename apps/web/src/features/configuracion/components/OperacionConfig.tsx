@@ -9,7 +9,7 @@ import { useColaboradores } from "@/features/pedidos/hooks/use-pedidos";
 import { useGuardarConfiguracion, useListaConfig, type Configuracion, type Ubicacion } from "../hooks/use-configuracion";
 
 const aviso = { onSuccess: () => toast.success("Guardado"), onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "No se pudo guardar") };
-const SELECT = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const SELECT = "h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Flujo de ventas: si se pide el cliente y si se crea desde la venta. */
 export function FlujoVentasConfig({ config }: { config: Configuracion }) {
@@ -70,7 +70,7 @@ export function InventarioPedidosConfig({ config }: { config: Configuracion }) {
 
   return (
     <div className="flex max-w-xl flex-col gap-4 text-sm">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cfg-umbral">Alerta de stock bajo (unidades)</Label>
           <Input id="cfg-umbral" inputMode="numeric" value={umbral} onChange={(e) => setUmbral(e.target.value)} />

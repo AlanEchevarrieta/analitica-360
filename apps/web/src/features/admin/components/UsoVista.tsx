@@ -55,7 +55,7 @@ export function UsoVista() {
           </button>
         ))}
       </div>
-      <select className="h-8 rounded-lg border bg-transparent px-2 text-sm" aria-label="Empresa" value={f.empresaId} onChange={(e) => setF((v) => ({ ...v, empresaId: e.target.value }))}>
+      <select className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Empresa" value={f.empresaId} onChange={(e) => setF((v) => ({ ...v, empresaId: e.target.value }))}>
         <option value="">Todas las empresas</option>
         {(empresas.data ?? []).map((e) => (
           <option key={e.id} value={e.id}>

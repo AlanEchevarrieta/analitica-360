@@ -11,11 +11,11 @@ import { NOMBRE_PLAN } from "../../hooks/use-admin";
 import { fechaAR, NOMBRE_CICLO, useAccionesAlianzas, useCuotasEmpresa, useCuotasVencidas, type CuotaFila, type PlanPago } from "../../hooks/use-alianzas";
 import { Panel } from "../comunes";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ESTADO: Record<CuotaFila["estado"], { texto: string; clase: string }> = {
-  pagada: { texto: "Pagada", clase: "text-emerald-500" },
+  pagada: { texto: "Pagada", clase: "text-emerald-700 dark:text-emerald-400" },
   pendiente: { texto: "Pendiente", clase: "text-muted-foreground" },
-  vencida: { texto: "Vencida", clase: "text-red-400 font-medium" },
+  vencida: { texto: "Vencida", clase: "text-red-700 dark:text-red-400 font-medium" },
 };
 
 /** Botón para cobrar la próxima cuota de un período (con el medio de pago). */
@@ -121,7 +121,7 @@ export function CuotasVencidasPanel() {
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {c.numero} de {c.cuotas}
-                  <span className="block text-xs text-red-400">{c.diasAtraso} días de atraso</span>
+                  <span className="block text-xs text-red-700 dark:text-red-400">{c.diasAtraso} días de atraso</span>
                 </TableCell>
                 <TableCell className="hidden tabular-nums md:table-cell">{fechaAR(c.vence)}</TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{formatoPesos(c.monto)}</TableCell>

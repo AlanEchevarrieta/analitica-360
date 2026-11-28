@@ -17,6 +17,7 @@ import {
   Link2,
   Percent,
   Plus,
+  QrCode,
   RefreshCw,
   Repeat,
   Rocket,
@@ -38,12 +39,14 @@ import { Label } from "@/components/ui/label";
 import { formatoFechaHora, formatoPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import {
+  useConectarMercadoPagoOAuth,
   useCrearCobro,
   useDesconectarPasarela,
   useGuardarPasarela,
   useMetricasCobros,
   usePasarelasConfig,
   useTransaccionesCobros,
+  useVerificarTransaccion,
   type EstadoTransaccion,
   type OrigenCobroTipo,
   type ProveedorPasarela,
@@ -70,6 +73,8 @@ export function CobrosVista() {
   const guardarPasarela = useGuardarPasarela();
   const desconectarPasarela = useDesconectarPasarela();
   const crearCobro = useCrearCobro();
+  const verificarTx = useVerificarTransaccion();
+  const conectarMp = useConectarMercadoPagoOAuth();
 
   // Estados del generador de cobro
   const [montoCobro, setMontoCobro] = useState<string>("");
@@ -77,7 +82,14 @@ export function CobrosVista() {
   const [clienteNombre, setClienteNombre] = useState<string>("");
   const [clienteEmail, setClienteEmail] = useState<string>("");
   const [proveedorCobro, setProveedorCobro] = useState<ProveedorPasarela>("mercadopago");
-  const [cobroGenerado, setCobroGenerado] = useState<{ urlPago: string; monto: number; idExterno: string } | null>(null);
+  const [cobroGenerado, setCobroGenerado] = useState<{
+    transaccionId: string;
+    urlPago: string;
+    monto: number;
+    idExterno: string;
+    qrData?: string | null;
+    estado?: EstadoTransaccion;
+  } | null>(null);
 
   // Estados de formularios de configuración
   const [mpToken, setMpToken] = useState("");
@@ -88,7 +100,24 @@ export function CobrosVista() {
   const [stripeSecretKey, setStripeSecretKey] = useState("");
   const [stripePublishableKey, setStripePublishableKey] = useState("");
 
+  const mpCfg = configData?.pasarelas.find((p) => p.proveedor === "mercadopago");
   const pasarelasConectadas = configData?.pasarelas.filter((p) => p.conectado) ?? [];
+
+  const handleVerificar = (id: string) => {
+    verificarTx.mutate(id, {
+      onSuccess: (res) => {
+        if (res.estado === "aprobado") {
+          toast.success(res.yaAprobada ? "El cobro ya estaba aprobado" : "¡Pago confirmado y aprobado!");
+        } else if (res.estado === "rechazado" || res.estado === "expirado" || res.estado === "reembolsado") {
+          toast.error(`Estado actualizado: ${res.estado}`);
+        } else {
+          toast.info("El pago sigue pendiente en la pasarela");
+        }
+        setCobroGenerado((prev) => (prev?.transaccionId === id ? { ...prev, estado: res.estado } : prev));
+      },
+      onError: (err) => toast.error(err instanceof Error ? err.message : "No se pudo verificar el pago"),
+    });
+  };
 
   const handleCrearCobro = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,9 +142,12 @@ export function CobrosVista() {
       });
 
       setCobroGenerado({
+        transaccionId: res.transaccionId,
         urlPago: res.urlPago,
         monto: res.monto,
         idExterno: res.idExterno || res.transaccionId,
+        qrData: res.qrData ?? null,
+        estado: res.estado,
       });
       toast.success("¡Link de cobro generado con éxito!");
     } catch (err) {
@@ -475,30 +507,44 @@ export function CobrosVista() {
                         {badgeEstado(t.estado)}
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
-                        {t.urlPago ? (
-                          <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1">
+                          {t.estado === "pendiente" && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => copiarAlPortapapeles(t.urlPago!)}
-                              title="Copiar link de pago"
-                              className="size-7"
+                              disabled={verificarTx.isPending}
+                              onClick={() => handleVerificar(t.id)}
+                              title="Verificar pago en la pasarela"
+                              className="size-7 text-primary"
                             >
-                              <Copy className="size-3.5" />
+                              <RefreshCw className={cn("size-3.5", verificarTx.isPending && "animate-spin")} />
                             </Button>
-                            <a
-                              href={t.urlPago}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex size-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground"
-                              title="Abrir checkout"
-                            >
-                              <ExternalLink className="size-3.5" />
-                            </a>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
+                          )}
+                          {t.urlPago ? (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => copiarAlPortapapeles(t.urlPago!)}
+                                title="Copiar link de pago"
+                                className="size-7"
+                              >
+                                <Copy className="size-3.5" />
+                              </Button>
+                              <a
+                                href={t.urlPago}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex size-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground"
+                                title="Abrir checkout"
+                              >
+                                <ExternalLink className="size-3.5" />
+                              </a>
+                            </>
+                          ) : t.estado !== "pendiente" ? (
+                            <span className="text-xs text-muted-foreground">-</span>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -647,15 +693,54 @@ export function CobrosVista() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  <div className="rounded-xl border bg-emerald-500/10 p-4 border-emerald-500/20 text-emerald-800 dark:text-emerald-300">
-                    <div className="flex items-center gap-2 font-semibold">
-                      <CheckCircle2 className="size-5 text-emerald-500" />
-                      ¡Cobro listo por {formatoPesos(cobroGenerado.monto)}!
+                  <div
+                    className={cn(
+                      "rounded-xl border p-4",
+                      cobroGenerado.estado === "aprobado"
+                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                        : "border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-semibold">
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 className="size-5 text-emerald-500" />
+                        {cobroGenerado.estado === "aprobado"
+                          ? `¡Pago acreditado por ${formatoPesos(cobroGenerado.monto)}!`
+                          : `¡Cobro listo por ${formatoPesos(cobroGenerado.monto)}!`}
+                      </span>
+                      {cobroGenerado.estado && cobroGenerado.estado !== "aprobado" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={verificarTx.isPending}
+                          onClick={() => handleVerificar(cobroGenerado.transaccionId)}
+                          className="h-7 gap-1 text-xs"
+                        >
+                          <RefreshCw className={cn("size-3", verificarTx.isPending && "animate-spin")} /> Verificar
+                        </Button>
+                      )}
                     </div>
                     <p className="mt-1 text-xs opacity-90">
-                      Cuando tu cliente complete el pago, se marcará automáticamente como cobrado en el sistema.
+                      {cobroGenerado.estado === "aprobado"
+                        ? "El pago ya impactó en tu cuenta y quedó registrado en Cobros."
+                        : "Cuando tu cliente complete el pago, se marcará automáticamente como cobrado (o podés verificarlo al instante)."}
                     </p>
                   </div>
+
+                  {cobroGenerado.qrData && (
+                    <div className="flex flex-col items-center gap-2 rounded-xl border bg-background p-4">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={cobroGenerado.qrData}
+                        alt="QR de cobro"
+                        className="size-44 rounded-lg border bg-white p-2"
+                      />
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <QrCode className="size-3.5" /> Escaneá desde el celular del cliente para pagar
+                      </span>
+                    </div>
+                  )}
 
                   <div className="flex flex-col gap-2">
                     <Label>Enlace de Pago</Label>
@@ -724,97 +809,159 @@ export function CobrosVista() {
               )}
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-xs">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="mpToken" className="text-xs">Access Token (Producción)</Label>
-                <Input
-                  id="mpToken"
-                  type="password"
-                  placeholder="APP_USR-..."
-                  value={mpToken}
-                  onChange={(e) => setMpToken(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="mpWebhookSecret" className="text-xs font-medium">Firma Secreta Webhook (HMAC-SHA256)</Label>
-                  <span className="text-[10px] text-muted-foreground font-mono">x-signature</span>
+              {mpCfg?.conectado ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-900 dark:text-emerald-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <CheckCircle2 className="size-4 text-emerald-500" />
+                      {mpCfg.modoConexion === "oauth" ? "Conectado con OAuth (1 clic)" : "Conectado con token manual"}
+                    </span>
+                    {mpCfg.mpUserId && (
+                      <span className="font-mono text-[11px] opacity-80">ID {mpCfg.mpUserId}</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] opacity-90">
+                    Compartido entre Tienda Online, Links de cobro y Punto de Venta.
+                  </p>
                 </div>
-                <Input
-                  id="mpWebhookSecret"
-                  type="password"
-                  placeholder="Secret key obtenida en Developers > Webhooks"
-                  value={mpWebhookSecret}
-                  onChange={(e) => setMpWebhookSecret(e.target.value)}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Validación estricta de firma HMAC contra falsificaciones y replay attacks (tolerancia de 5 min).
-                </p>
-              </div>
-
-              {/* URL dinámica del webhook para configurar en Mercado Pago Developers */}
-              <div className="rounded-lg border border-dashed border-border/80 p-2.5 bg-muted/30 flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium text-foreground">URL de Webhook Dinámico por Comercio:</span>
-                <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] bg-background px-2 py-1 rounded border flex-1 truncate font-mono text-muted-foreground">
-                    {typeof window !== "undefined"
-                      ? `${window.location.origin.replace(":4001", ":3001")}/pasarelas/webhook/[tu-negocio]/mercadopago`
-                      : "/pasarelas/webhook/[tu-negocio]/mercadopago"}
-                  </code>
+              ) : (
+                <div className="flex flex-col gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3">
+                  <p className="text-[11px] text-foreground">
+                    Vinculá tu cuenta oficial en un clic sin copiar tokens ni configurar webhooks manuales.
+                  </p>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 shrink-0"
                     type="button"
-                    onClick={() => {
-                      const url = `${window.location.origin.replace(":4001", ":3001")}/pasarelas/webhook/[tu-negocio]/mercadopago`;
-                      navigator.clipboard.writeText(url);
-                      toast.success("URL de webhook copiada");
-                    }}
+                    size="sm"
+                    disabled={conectarMp.isPending || mpCfg?.oauthDisponible === false}
+                    onClick={() =>
+                      conectarMp.mutate(undefined, {
+                        onSuccess: ({ url }) => window.location.assign(url),
+                        onError: (err) =>
+                          toast.error(err instanceof Error ? err.message : "No se pudo iniciar OAuth con Mercado Pago"),
+                      })
+                    }
+                    className="w-full bg-[#009EE3] text-white hover:bg-[#0089C7]"
                   >
-                    <Copy className="size-3.5" />
+                    {conectarMp.isPending ? "Redirigiendo…" : "Conectar con Mercado Pago"}
+                  </Button>
+                  {mpCfg?.oauthDisponible === false && (
+                    <p className="text-[11px] text-muted-foreground">
+                      OAuth de plataforma no configurado en el servidor; usá el token manual debajo.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <details className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                <summary className="cursor-pointer font-medium text-muted-foreground select-none">
+                  Configuración avanzada (token manual y webhook)
+                </summary>
+                <div className="mt-3 flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="mpToken" className="text-xs">Access Token (Producción)</Label>
+                    <Input
+                      id="mpToken"
+                      type="password"
+                      placeholder="APP_USR-..."
+                      value={mpToken}
+                      onChange={(e) => setMpToken(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="mpWebhookSecret" className="text-xs font-medium">Firma Secreta Webhook (HMAC-SHA256)</Label>
+                      <span className="text-[10px] text-muted-foreground font-mono">x-signature</span>
+                    </div>
+                    <Input
+                      id="mpWebhookSecret"
+                      type="password"
+                      placeholder="Secret key obtenida en Developers > Webhooks"
+                      value={mpWebhookSecret}
+                      onChange={(e) => setMpWebhookSecret(e.target.value)}
+                    />
+                  </div>
+
+                  {/* URL dinámica del webhook para configurar en Mercado Pago Developers */}
+                  <div className="rounded-lg border border-dashed border-border/80 p-2.5 bg-background flex flex-col gap-1.5">
+                    <span className="text-[11px] font-medium text-foreground">URL de Webhook Dinámico:</span>
+                    <div className="flex items-center gap-1.5">
+                      <code className="text-[11px] bg-muted/40 px-2 py-1 rounded border flex-1 truncate font-mono text-muted-foreground">
+                        {typeof window !== "undefined"
+                          ? `${window.location.origin}/api/pasarelas/webhook/[tu-negocio]/mercadopago`
+                          : "/pasarelas/webhook/[tu-negocio]/mercadopago"}
+                      </code>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 shrink-0"
+                        type="button"
+                        onClick={() => {
+                          const url = `${window.location.origin}/api/pasarelas/webhook/[tu-negocio]/mercadopago`;
+                          navigator.clipboard.writeText(url);
+                          toast.success("URL de webhook copiada");
+                        }}
+                      >
+                        <Copy className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    disabled={guardarPasarela.isPending || !mpToken}
+                    onClick={() =>
+                      guardarPasarela.mutate(
+                        {
+                          proveedor: "mercadopago",
+                          credenciales: { accessToken: mpToken },
+                          webhookSecret: mpWebhookSecret.trim() || undefined,
+                        },
+                        {
+                          onSuccess: () => {
+                            toast.success("Mercado Pago configurado correctamente con token manual");
+                            setMpToken("");
+                            setMpWebhookSecret("");
+                          },
+                        }
+                      )
+                    }
+                  >
+                    Guardar token manual
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground leading-relaxed">
-                  Pegá esta URL en Mercado Pago Developers &gt; Webhooks. Reemplazá <code className="font-semibold text-foreground">[tu-negocio]</code> por el subdominio o nombre de tu empresa (ej: <code className="font-mono text-primary">/webhook/acacia/mercadopago</code>).
-                </p>
-              </div>
+              </details>
 
               <div className="rounded-lg bg-muted/50 p-2.5 text-muted-foreground">
                 <p className="font-medium text-foreground">Comisión estándar:</p>
                 <p>~4.4% + IVA (acreditación instantánea).</p>
               </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button
-                  size="sm"
-                  className="w-full"
-                  disabled={guardarPasarela.isPending || !mpToken}
-                  onClick={() =>
-                    guardarPasarela.mutate(
-                      {
-                        proveedor: "mercadopago",
-                        credenciales: { accessToken: mpToken },
-                        webhookSecret: mpWebhookSecret.trim() || undefined,
-                      },
-                      {
-                        onSuccess: () => {
-                          toast.success("Mercado Pago configurado correctamente con validación HMAC");
-                          setMpToken("");
-                          setMpWebhookSecret("");
-                        },
+              {mpCfg?.conectado && (
+                <div className="flex gap-2 pt-1">
+                  {mpCfg.modoConexion === "oauth" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      disabled={conectarMp.isPending}
+                      onClick={() =>
+                        conectarMp.mutate(undefined, {
+                          onSuccess: ({ url }) => window.location.assign(url),
+                          onError: (err) =>
+                            toast.error(err instanceof Error ? err.message : "No se pudo reconectar"),
+                        })
                       }
-                    )
-                  }
-                >
-                  Guardar
-                </Button>
-
-                {configData?.pasarelas.find((p) => p.proveedor === "mercadopago")?.conectado && (
+                    >
+                      Reconectar OAuth
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
-                    className="text-destructive"
+                    className="text-destructive flex-1"
                     onClick={() =>
                       desconectarPasarela.mutate("mercadopago", {
                         onSuccess: () => toast.success("Mercado Pago desconectado"),
@@ -823,8 +970,8 @@ export function CobrosVista() {
                   >
                     Desconectar
                   </Button>
-                )}
-              </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

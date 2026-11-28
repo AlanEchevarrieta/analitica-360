@@ -75,7 +75,7 @@ function NuevoAumento({ panel }: { panel: PanelPrecios }) {
           </TableBody>
         </Table>
       )}
-      {!panel.emailConfigurado && <p className="mt-3 text-sm text-amber-400">El envío de emails todavía no está configurado (falta Resend). El aumento queda programado y el aviso sale solo cuando se configure; si sale tarde, el precio se corre para respetar los 30 días.</p>}
+      {!panel.emailConfigurado && <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">El envío de emails todavía no está configurado (falta Resend). El aumento queda programado y el aviso sale solo cuando se configure; si sale tarde, el precio se corre para respetar los 30 días.</p>}
       <div className="mt-4 flex justify-end">
         <Button disabled={!valido || programar.isPending} onClick={confirmar}>
           {programar.isPending ? "Programando…" : "Programar y avisar"}
@@ -120,9 +120,9 @@ function Programados({ panel }: { panel: PanelPrecios }) {
               </TableCell>
               <TableCell>
                 {dia(p.rigeDesde ?? p.vigenteDesde)}
-                {p.rigeDesde && p.rigeDesde !== p.vigenteDesde && <span className="block text-xs text-amber-400">Se corrió: el aviso salió tarde</span>}
+                {p.rigeDesde && p.rigeDesde !== p.vigenteDesde && <span className="block text-xs text-amber-700 dark:text-amber-400">Se corrió: el aviso salió tarde</span>}
               </TableCell>
-              <TableCell className="text-sm">{p.avisadoEl ? `Enviado el ${dia(p.avisadoEl)} (${p.avisados} emails)` : <span className="text-amber-400">Pendiente</span>}</TableCell>
+              <TableCell className="text-sm">{p.avisadoEl ? `Enviado el ${dia(p.avisadoEl)} (${p.avisados} emails)` : <span className="text-amber-700 dark:text-amber-400">Pendiente</span>}</TableCell>
               <TableCell className="text-right">
                 <Button
                   size="sm"

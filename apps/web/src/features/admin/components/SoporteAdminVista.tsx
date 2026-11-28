@@ -15,7 +15,7 @@ import { EstadoTicketBadge } from "@/features/soporte/components/TicketsListado"
 import { useAccionesAdmin, useTicketAdmin, useTicketsAdmin } from "../hooks/use-admin";
 import { Panel } from "./comunes";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ORDEN_PRIORIDAD = ["urgente", "alta", "media", "baja"];
 
 export function SoporteAdminVista() {
@@ -101,7 +101,7 @@ export function SoporteAdminVista() {
                     </Link>
                     <span className="block text-xs text-muted-foreground">{CATEGORIAS[t.categoria as keyof typeof CATEGORIAS] ?? t.categoria}</span>
                   </TableCell>
-                  <TableCell className={cn(t.prioridad === "urgente" && "font-medium text-red-400", t.prioridad === "alta" && "text-amber-400")}>
+                  <TableCell className={cn(t.prioridad === "urgente" && "font-medium text-red-700 dark:text-red-400", t.prioridad === "alta" && "text-amber-700 dark:text-amber-400")}>
                     {PRIORIDADES[t.prioridad as keyof typeof PRIORIDADES] ?? t.prioridad}
                   </TableCell>
                   <TableCell>
@@ -172,7 +172,7 @@ export function TicketAdminVista({ id }: { id: string }) {
         <Panel titulo="Responder como Soporte">
           <div className="flex flex-col gap-2">
             <textarea
-              className="min-h-24 rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="min-h-24 rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
               placeholder="Escribí la respuesta para el cliente…"
               aria-label="Respuesta de soporte"
               value={texto}

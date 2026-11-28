@@ -59,7 +59,7 @@ export function TopesMonotributo() {
       }
     >
       {actual && (
-        <p className={`mb-3 text-sm ${edad != null && edad > 7 ? "text-amber-400" : "text-muted-foreground"}`}>
+        <p className={`mb-3 text-sm ${edad != null && edad > 7 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>
           Vigentes desde {actual.vigencia.split("-").reverse().join("/")}
           {edad != null && edad > 7 ? ` (hace ${edad} meses: probablemente haya topes nuevos)` : ""}.
         </p>

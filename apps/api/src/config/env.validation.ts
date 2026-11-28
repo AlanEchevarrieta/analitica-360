@@ -56,6 +56,12 @@ const envSchema = z.object({
   CLAVE_CIFRADO: z.string().min(40).optional(),
   /** API de Zipnova (envíos). Se cambia solo para pruebas. */
   ZIPNOVA_URL: z.string().url().default('https://api.zipnova.com.ar/v2'),
+  /** API de Andreani (producción y QA). Se cambian solo para pruebas. */
+  ANDREANI_URL: z.string().url().default('https://apis.andreani.com'),
+  ANDREANI_SANDBOX_URL: z.string().url().default('https://apisqa.andreani.com'),
+  /** API de Correo Argentino MiCorreo (producción y pruebas). Se cambian solo para pruebas. */
+  CORREO_ARGENTINO_URL: z.string().url().default('https://api.correoargentino.com.ar/micorreo/v1'),
+  CORREO_ARGENTINO_SANDBOX_URL: z.string().url().default('https://apitest.correoargentino.com.ar/micorreo/v1'),
   /** ARCA (factura electrónica): CUIT de Analítica 360 como proveedor, al que cada empresa delega el servicio "wsfe". */
   ARCA_CUIT: z.string().regex(/^\d{11}$/, 'ARCA_CUIT: 11 dígitos sin guiones').optional(),
   /** Certificado (PEM, o el PEM en base64) que emite ARCA para ese CUIT. */
@@ -71,6 +77,8 @@ const envSchema = z.object({
   INFORMES_AUTOMATICOS: z.enum(['0', '1']).default('1'),
   /** Trabajador de la cola de eventos (1c): '0' apaga el procesamiento en segundo plano. */
   EVENTOS_TRABAJADOR: z.enum(['0', '1']).default('1'),
+  /** Sincronizador automático de tracking de envíos (Andreani/Correo Argentino/Zipnova): '0' lo apaga. */
+  ENVIOS_SINCRONIZADOR: z.enum(['0', '1']).default('1'),
   /** Copilot IA: API Key de OpenAI o proveedor LLM compatible (opcional) */
   OPENAI_API_KEY: z.string().optional(),
   COPILOT_API_KEY: z.string().optional(),

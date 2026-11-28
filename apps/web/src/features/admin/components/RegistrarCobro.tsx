@@ -12,7 +12,7 @@ import { useEmpresasAdmin } from "../hooks/use-admin";
 import { fechaAR, NOMBRE_CICLO, useAccionesAlianzas, useCuotasEmpresa, type Ciclo, type PlanPago, type PropuestaPago } from "../hooks/use-alianzas";
 import { Panel } from "./comunes";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const aMonto = (t: string) => aNumero(t);
 const PLANES: { id: PlanPago; nombre: string }[] = [
   { id: "basico", nombre: "Básico" },
@@ -139,7 +139,7 @@ export function RegistrarCobro() {
             <div className="flex flex-wrap items-baseline gap-4">
               {propuesta.precioLista !== propuesta.monto && <span className="text-muted-foreground line-through tabular-nums">{formatoPesos(propuesta.precioLista)}</span>}
               <span className="text-2xl font-semibold tabular-nums">{formatoPesos(propuesta.monto)}</span>
-              {c.descuento > 0 && <span className="text-xs text-emerald-400">descuento del período: {formatoPesos(c.descuento)}</span>}
+              {c.descuento > 0 && <span className="text-xs text-emerald-700 dark:text-emerald-400">descuento del período: {formatoPesos(c.descuento)}</span>}
             </div>
             <div className="flex flex-wrap gap-2">
               <InputPlata className="w-36" aria-label="Monto cobrado" value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />

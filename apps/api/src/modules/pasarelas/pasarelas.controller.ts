@@ -55,6 +55,14 @@ export class PasarelasController {
     return this.coordinador.crearCobro(empresa.id, dto);
   }
 
+  @Post('transacciones/:id/verificar')
+  verificarTransaccion(
+    @CurrentEmpresa() empresa: EmpresaContext,
+    @Param('id') id: string,
+  ) {
+    return this.coordinador.verificarTransaccion(empresa.id, id);
+  }
+
   @Get('transacciones')
   listarTransacciones(
     @CurrentEmpresa() empresa: EmpresaContext,

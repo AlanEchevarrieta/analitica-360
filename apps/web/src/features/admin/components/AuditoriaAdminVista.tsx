@@ -69,7 +69,7 @@ export function AuditoriaAdminVista() {
         <p className="text-sm text-muted-foreground">Quién cambió qué y cuándo en todas las empresas. Inalterable y encadenada con hashes (SOC 2 / ISO 27001).</p>
       </div>
       <Integridad />
-      <select className="h-8 w-fit rounded-lg border bg-transparent px-2 text-sm" aria-label="Empresa" value={empresaId} onChange={(e) => setEmpresaId(e.target.value)}>
+      <select className="h-9 w-fit rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Empresa" value={empresaId} onChange={(e) => setEmpresaId(e.target.value)}>
         <option value="">Todas las empresas</option>
         {(empresas.data ?? []).map((e) => (
           <option key={e.id} value={e.id}>

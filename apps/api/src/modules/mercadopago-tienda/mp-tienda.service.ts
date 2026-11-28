@@ -52,6 +52,14 @@ export class MpTiendaService {
     return (await this.prisma.mpCuentaTienda.count({ where: { empresaId } })) > 0;
   }
 
+  /** Access token vigente de la cuenta OAuth del comercio (para unificar Tienda, Cobros y POS). */
+  async obtenerTokenActivo(empresaId: string): Promise<string | null> {
+    if (!this.disponible) return null;
+    const cuenta = await this.prisma.mpCuentaTienda.findUnique({ where: { empresaId } });
+    if (!cuenta) return null;
+    return this.token(cuenta);
+  }
+
   /** Link para que el dueño autorice en Mercado Pago (vuelve a /mercadopago/tienda/vuelta). */
   urlConectar(empresaId: string, usuario: UsuarioContext): { url: string } {
     if (usuario.rol !== 'dueno') throw new ForbiddenException('Solo el dueño puede conectar Mercado Pago');

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MpTiendaModule } from '../mercadopago-tienda/mp-tienda.module.js';
 import { MercadoPagoAdapter } from './adapters/mercadopago.adapter.js';
 import { StripeAdapter } from './adapters/stripe.adapter.js';
 import { UalaAdapter } from './adapters/uala.adapter.js';
@@ -10,6 +11,7 @@ import {
 } from './pasarelas.controller.js';
 
 @Module({
+  imports: [MpTiendaModule],
   controllers: [
     PasarelasController,
     PasarelasWebhookController,

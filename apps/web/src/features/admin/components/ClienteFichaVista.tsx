@@ -19,7 +19,7 @@ import { BajaClientePanel, ReferidosClientePanel } from "./ReferidosBajaPaneles"
 import { ModulosClientePanel } from "./ModulosAdminPanel";
 
 const G_VENTAS = { monto: { label: "Vendido", color: "var(--chart-1)" } } satisfies ChartConfig;
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const mas = (dias: number) => {
   const d = new Date(`${hoyAR()}T12:00:00`);
   d.setDate(d.getDate() + dias);
@@ -108,7 +108,7 @@ export function ClienteFichaVista({ id }: { id: string }) {
           </Link>
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
             {e.nombre}
-            {e.esDemo && <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-medium text-sky-400">DEMO</span>}
+            {e.esDemo && <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400">DEMO</span>}
             <EtiquetaPlan plan={e.plan} />
             <EtiquetaEstado estado={e.estado} />
           </h1>

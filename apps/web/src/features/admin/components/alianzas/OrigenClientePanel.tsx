@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { fechaAR, useAccionesAlianzas, useCamaras, useCupones, useOrigenCliente } from "../../hooks/use-alianzas";
 import { Panel } from "../comunes";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** De qué cámara vino el cliente. Solo el admin lo corrige, y cada cambio queda registrado con su motivo. */
 export function OrigenClientePanel({ empresaId }: { empresaId: string }) {

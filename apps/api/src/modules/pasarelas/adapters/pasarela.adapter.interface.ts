@@ -30,6 +30,12 @@ export interface PasarelaAdapter {
     idExterno: string,
   ): Promise<DetallePagoResult>;
 
+  /** Busca el último pago asociado a una referencia externa (ej. Checkout Pro preference). */
+  consultarPorReferencia?(
+    credenciales: Record<string, string>,
+    referenciaExterna: string,
+  ): Promise<DetallePagoResult | null>;
+
   /** Reembolsa total o parcialmente un pago previamente aprobado. */
   reembolsar?(
     credenciales: Record<string, string>,

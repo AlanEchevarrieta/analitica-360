@@ -14,9 +14,9 @@ import { fechaAR, NOMBRE_CICLO, useAccionesAlianzas, useLiquidacion, useMesesCam
 import { Panel } from "../comunes";
 
 const ESTADO: Record<string, { texto: string; clase: string }> = {
-  pendiente: { texto: "Pendiente", clase: "text-amber-400" },
-  aprobada: { texto: "Aprobada", clase: "text-sky-400" },
-  pagada: { texto: "Pagada", clase: "text-emerald-400" },
+  pendiente: { texto: "Pendiente", clase: "text-amber-700 dark:text-amber-400" },
+  aprobada: { texto: "Aprobada", clase: "text-sky-700 dark:text-sky-400" },
+  pagada: { texto: "Pagada", clase: "text-emerald-700 dark:text-emerald-400" },
 };
 const nombreMes = (m: string) => {
   const t = new Date(`${m}-15T12:00:00Z`).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
@@ -61,7 +61,7 @@ export function LiquidacionPanel({ camaraId, camaraNombre }: { camaraId: string;
       titulo="Liquidación mensual"
       descripcion="Las comisiones de los cobros del mes. Una vez aprobada no cambia: lo que se cobre o devuelva después va al mes siguiente."
       accion={
-        <select className="h-8 rounded-lg border bg-transparent px-2 text-sm" aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)}>
+        <select className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)}>
           {opciones.map((m) => (
             <option key={m} value={m}>
               {nombreMes(m)}
@@ -103,7 +103,7 @@ export function LiquidacionPanel({ camaraId, camaraNombre }: { camaraId: string;
                     <TableCell>
                       {l.orden != null && <span className="text-muted-foreground tabular-nums">#{l.orden} </span>}
                       {l.empresa}
-                      {l.tipo === "ajuste" && <span className="block text-xs text-red-400">Ajuste por devolución</span>}
+                      {l.tipo === "ajuste" && <span className="block text-xs text-red-700 dark:text-red-400">Ajuste por devolución</span>}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       {l.plan ? `${NOMBRE_PLAN(l.plan)} ${NOMBRE_CICLO[l.ciclo as Ciclo]?.toLowerCase() ?? ""}` : "—"}
@@ -112,7 +112,7 @@ export function LiquidacionPanel({ camaraId, camaraNombre }: { camaraId: string;
                     <TableCell className="hidden text-right tabular-nums md:table-cell">{formatoPesos(l.base)}</TableCell>
                     <TableCell className="hidden text-right tabular-nums md:table-cell">{Math.round(l.proporcion * 100)}%</TableCell>
                     <TableCell className="text-right tabular-nums">{l.porcentaje}%</TableCell>
-                    <TableCell className={`text-right font-medium tabular-nums ${l.monto < 0 ? "text-red-400" : ""}`}>{formatoPesos(l.monto)}</TableCell>
+                    <TableCell className={`text-right font-medium tabular-nums ${l.monto < 0 ? "text-red-700 dark:text-red-400" : ""}`}>{formatoPesos(l.monto)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

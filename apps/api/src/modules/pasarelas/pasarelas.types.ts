@@ -37,6 +37,7 @@ export interface CobroGeneradoResult {
 export interface WebhookEventoResult {
   reconocido: boolean;
   idExterno?: string;
+  referenciaExterna?: string;
   proveedor: ProveedorPasarela;
   estadoNuevo?: EstadoTransaccion;
   montoPagado?: number;
@@ -47,6 +48,7 @@ export interface WebhookEventoResult {
 
 export interface DetallePagoResult {
   idExterno: string;
+  referenciaExterna?: string;
   estado: EstadoTransaccion;
   monto: number;
   pagadoEn?: Date | null;

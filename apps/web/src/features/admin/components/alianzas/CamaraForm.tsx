@@ -113,7 +113,7 @@ export function CamaraForm({ inicial, guardando, onGuardar, onCancelar }: { inic
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="cam-notas">Notas</Label>
-        <textarea id="cam-notas" className="min-h-16 rounded-lg border bg-transparent px-2.5 py-1.5 text-sm" value={d.notas ?? ""} onChange={(e) => set({ notas: e.target.value || null })} />
+        <textarea id="cam-notas" className="min-h-16 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={d.notas ?? ""} onChange={(e) => set({ notas: e.target.value || null })} />
       </div>
 
       <div className="flex gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart2,
@@ -15,12 +15,14 @@ import {
   Globe,
   Hammer,
   KanbanSquare,
+  Lock,
   Mail,
   MapPin,
   Package,
   Palette,
   Plug,
   Receipt,
+  Search,
   SearchCheck,
   ShoppingBag,
   SlidersHorizontal,
@@ -30,9 +32,11 @@ import {
   Trash2,
   Truck,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
+import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { Configuracion } from "../hooks/use-configuracion";
 import { useConfiguracion } from "../hooks/use-configuracion";
@@ -57,7 +61,7 @@ import { MercadoPagoTiendaConfig } from "@/features/mercadopago-tienda/MercadoPa
 import { WidgetWebConfig } from "./WidgetWebConfig";
 import { BorrarCuentaConfig } from "./BorrarCuentaConfig";
 import { PlantillasProyectoConfig } from "@/features/proyectos/PlantillasProyectoConfig";
-import { CandadoPlan, MejorarPlan } from "@/components/shared/mejorar-plan";
+import { MejorarPlan } from "@/components/shared/mejorar-plan";
 import { usePlan } from "@/hooks/use-plan";
 
 interface Opcion {
@@ -65,132 +69,235 @@ interface Opcion {
   icono: LucideIcon;
   titulo: string;
   subtitulo: string;
+  keywords?: string;
   panel: (config: Configuracion) => ReactNode;
-  /** Función del plan que necesita (sin ella: candado y "mejorar plan"). */
+  /** Función del plan que necesita (sin ella: aviso compacto y "mejorar plan"). */
   funcion?: string;
 }
+
+const PLAN_REQUERIDO: Record<string, string> = {
+  tienda: "E-commerce",
+  listas_precios: "Pro",
+  auditoria: "Pro",
+  pedidos: "Pro",
+  proyectos: "Pro",
+};
 
 /** Opciones agrupadas por tema; la clave va en la URL (?s=tienda) para poder linkear directo. */
 const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
   {
     titulo: "Ventas y cobros",
     opciones: [
-      { clave: "medios", icono: CreditCard, titulo: "Medios de pago", subtitulo: "Cómo aceptás pagos", panel: (c) => <MediosConfig config={c} /> },
-      { clave: "cuotas", icono: BarChart2, titulo: "Cuotas y tasas", subtitulo: "Intereses por cantidad de cuotas", panel: (c) => <CuotasConfig config={c} /> },
-      { clave: "flujo", icono: SlidersHorizontal, titulo: "Flujo de ventas", subtitulo: "Qué se pide al cargar una venta", panel: (c) => <FlujoVentasConfig config={c} /> },
-      { clave: "precios", icono: DollarSign, titulo: "Listas de precios", subtitulo: "Mayorista, revendedor: precios distintos por cliente", panel: () => <ListasPreciosConfig />, funcion: "listas_precios" },
+      { clave: "medios", icono: CreditCard, titulo: "Medios de pago", subtitulo: "Cómo aceptás pagos", keywords: "efectivo transferencia tarjeta qr", panel: (c) => <MediosConfig config={c} /> },
+      { clave: "cuotas", icono: BarChart2, titulo: "Cuotas y tasas", subtitulo: "Intereses por cantidad de cuotas", keywords: "financiacion tarjeta interes", panel: (c) => <CuotasConfig config={c} /> },
+      { clave: "flujo", icono: SlidersHorizontal, titulo: "Flujo de ventas", subtitulo: "Qué se pide al cargar una venta", keywords: "cliente pos venta rapida", panel: (c) => <FlujoVentasConfig config={c} /> },
+      { clave: "precios", icono: DollarSign, titulo: "Listas de precios", subtitulo: "Mayorista, revendedor: precios distintos por cliente", keywords: "descuento recargo redondeo", panel: () => <ListasPreciosConfig />, funcion: "listas_precios" },
     ],
   },
   {
     titulo: "Productos y stock",
     opciones: [
-      { clave: "inventario", icono: Package, titulo: "Inventario y pedidos", subtitulo: "Stock bajo, ubicación de venta y asignación de pedidos", panel: (c) => <InventarioPedidosConfig config={c} /> },
-      { clave: "categorias", icono: Tag, titulo: "Categorías", subtitulo: "Organizá tus productos", panel: () => <CategoriasConfig /> },
-      { clave: "variantes", icono: Palette, titulo: "Variantes", subtitulo: "Color, talle, material y más", panel: () => <AtributosConfig /> },
-      { clave: "ubicaciones", icono: MapPin, titulo: "Ubicaciones", subtitulo: "Depósitos, locales y stands", panel: () => <UbicacionesConfig /> },
-      { clave: "produccion", icono: Hammer, titulo: "Producción", subtitulo: "Valor de la hora de trabajo para el costo de fabricar", panel: (c) => <ProduccionConfig config={c} /> },
+      { clave: "inventario", icono: Package, titulo: "Inventario y pedidos", subtitulo: "Stock bajo, ubicación de venta y asignación de pedidos", keywords: "umbral alerta deposito", panel: (c) => <InventarioPedidosConfig config={c} /> },
+      { clave: "categorias", icono: Tag, titulo: "Categorías", subtitulo: "Organizá tus productos", keywords: "rubro familias catalogo", panel: () => <CategoriasConfig /> },
+      { clave: "variantes", icono: Palette, titulo: "Variantes", subtitulo: "Color, talle, material y más", keywords: "atributos talles colores", panel: () => <AtributosConfig /> },
+      { clave: "ubicaciones", icono: MapPin, titulo: "Ubicaciones", subtitulo: "Depósitos, locales y stands", keywords: "sucursal stock deposito", panel: () => <UbicacionesConfig /> },
+      { clave: "produccion", icono: Hammer, titulo: "Producción", subtitulo: "Valor de la hora de trabajo para el costo de fabricar", keywords: "mano de obra receta fabricacion", panel: (c) => <ProduccionConfig config={c} /> },
     ],
   },
   {
     titulo: "Tienda online",
     opciones: [
-      { clave: "tienda", icono: ShoppingBag, titulo: "Tienda online", subtitulo: "Tu catálogo en internet: marca, contacto y datos para cobrar", panel: () => <TiendaOnlineConfig />, funcion: "tienda" },
-      { clave: "widget", icono: Plug, titulo: "Integrar en mi web", subtitulo: "Widget de turnos, compras y SDK para tu WordPress, Wix o SPA", panel: () => <WidgetWebConfig /> },
-      { clave: "cupones", icono: Ticket, titulo: "Cupones de la tienda", subtitulo: "Códigos de descuento para el checkout (ej. ACACIA10)", panel: () => <CuponesTiendaConfig />, funcion: "tienda" },
-      { clave: "mercadopago", icono: CreditCard, titulo: "Cobros con Mercado Pago", subtitulo: "Que tus clientes paguen la tienda con tarjeta o dinero en cuenta", panel: () => <MercadoPagoTiendaConfig />, funcion: "tienda" },
-      { clave: "envios", icono: Truck, titulo: "Envíos", subtitulo: "Correo Argentino, Andreani y más con Zipnova: cotizar, etiqueta y seguimiento", panel: () => <EnviosConfig />, funcion: "pedidos" },
+      { clave: "tienda", icono: ShoppingBag, titulo: "Tienda online", subtitulo: "Tu catálogo en internet: marca, contacto y datos para cobrar", keywords: "ecommerce web catalogo", panel: () => <TiendaOnlineConfig />, funcion: "tienda" },
+      { clave: "widget", icono: Plug, titulo: "Integrar en mi web", subtitulo: "Widget de turnos, compras y SDK para tu WordPress, Wix o SPA", keywords: "wordpress embed sdk iframe", panel: () => <WidgetWebConfig /> },
+      { clave: "cupones", icono: Ticket, titulo: "Cupones de la tienda", subtitulo: "Códigos de descuento para el checkout", keywords: "promo descuento codigo", panel: () => <CuponesTiendaConfig />, funcion: "tienda" },
+      { clave: "mercadopago", icono: CreditCard, titulo: "Cobros con Mercado Pago", subtitulo: "Que tus clientes paguen la tienda con tarjeta o dinero en cuenta", keywords: "oauth mp checkout pago", panel: () => <MercadoPagoTiendaConfig />, funcion: "tienda" },
+      { clave: "envios", icono: Truck, titulo: "Envíos y correos", subtitulo: "Andreani, Correo Argentino y Zipnova: cotizar, etiquetas y tracking", keywords: "andreani correo argentino zipnova oca transporte logistica", panel: () => <EnviosConfig />, funcion: "pedidos" },
     ],
   },
   {
     titulo: "Mi negocio",
     opciones: [
-      { clave: "actividades", icono: Compass, titulo: "Qué hace mi negocio", subtitulo: "Vendo productos, fabrico o doy servicios: arma el menú", panel: (c) => <ActividadesConfig config={c} /> },
-      { clave: "modulos", icono: Blocks, titulo: "Módulos", subtitulo: "Prendé o escondé módulos del menú según lo que uses", panel: (c) => <ModulosConfig config={c} /> },
-      { clave: "proyectos", icono: KanbanSquare, titulo: "Proyectos", subtitulo: "Plantillas de etapas, plazos y aprobaciones para tus proyectos", panel: () => <PlantillasProyectoConfig />, funcion: "proyectos" },
-      { clave: "remitente", icono: Store, titulo: "Datos del remitente", subtitulo: "Quién figura en el remito y en los documentos", panel: (c) => <RemitenteConfig config={c} /> },
-      { clave: "documentos", icono: FileText, titulo: "Documentos", subtitulo: "Logo y textos del comprobante, el recibo y el presupuesto", panel: () => <DocumentosConfig /> },
-      { clave: "fiscal", icono: Globe, titulo: "Configuración fiscal", subtitulo: "País, moneda e IVA", panel: (c) => <FiscalConfig config={c} /> },
-      { clave: "factura", icono: Receipt, titulo: "Factura electrónica", subtitulo: "Factura C de ARCA desde cada venta", panel: () => <FacturaElectronicaConfig /> },
-      { clave: "informes", icono: Mail, titulo: "Informes por email", subtitulo: "El resumen de la semana y del mes, en PDF, a tu email", panel: () => <InformesConfig /> },
-      { clave: "apariencia", icono: Palette, titulo: "Apariencia", subtitulo: "Modo claro u oscuro y colores de la app", panel: () => <AparienciaConfig /> },
+      { clave: "actividades", icono: Compass, titulo: "Qué hace mi negocio", subtitulo: "Vendo productos, fabrico o doy servicios: arma el menú", keywords: "rubro actividad", panel: (c) => <ActividadesConfig config={c} /> },
+      { clave: "modulos", icono: Blocks, titulo: "Módulos", subtitulo: "Prendé o escondé módulos del menú según lo que uses", keywords: "menu sidebar funcionalidades", panel: (c) => <ModulosConfig config={c} /> },
+      { clave: "proyectos", icono: KanbanSquare, titulo: "Proyectos", subtitulo: "Plantillas de etapas, plazos y aprobaciones para tus proyectos", keywords: "etapas tareas entregas", panel: () => <PlantillasProyectoConfig />, funcion: "proyectos" },
+      { clave: "remitente", icono: Store, titulo: "Datos del remitente", subtitulo: "Quién figura en el remito y en los documentos", keywords: "direccion telefono empresa", panel: (c) => <RemitenteConfig config={c} /> },
+      { clave: "documentos", icono: FileText, titulo: "Documentos", subtitulo: "Logo y textos del comprobante, el recibo y el presupuesto", keywords: "logo pdf remito presupuesto", panel: () => <DocumentosConfig /> },
+      { clave: "fiscal", icono: Globe, titulo: "Configuración fiscal", subtitulo: "País, moneda, dólar e IVA", keywords: "monotributo iva moneda dolar", panel: (c) => <FiscalConfig config={c} /> },
+      { clave: "factura", icono: Receipt, titulo: "Factura electrónica", subtitulo: "Factura C de ARCA desde cada venta", keywords: "afip arca cae comprobante", panel: () => <FacturaElectronicaConfig /> },
+      { clave: "informes", icono: Mail, titulo: "Informes por email", subtitulo: "El resumen de la semana y del mes, en PDF, a tu email", keywords: "reporte semanal mensual pdf", panel: () => <InformesConfig /> },
+      { clave: "apariencia", icono: Palette, titulo: "Apariencia", subtitulo: "Modo claro u oscuro y paleta de colores de la app", keywords: "tema oscuro claro colores paleta", panel: () => <AparienciaConfig /> },
     ],
   },
   {
     titulo: "Equipo y datos",
     opciones: [
-      { clave: "equipo", icono: Users, titulo: "Equipo", subtitulo: "Invitá al equipo y asigná roles", panel: () => <EquipoConfig /> },
-      { clave: "auditoria", icono: SearchCheck, titulo: "Auditoría", subtitulo: "Quién cambió qué y cuándo, con el antes y el después", panel: () => <AuditoriaConfig />, funcion: "auditoria" },
-      { clave: "exportar", icono: Download, titulo: "Exportar mis datos", subtitulo: "Descargá tu historial. Tus datos son tuyos, siempre.", panel: () => <ExportarConfig /> },
-      { clave: "borrar", icono: Trash2, titulo: "Borrar mi cuenta", subtitulo: "Todos los datos del negocio, con 30 días para arrepentirte", panel: () => <BorrarCuentaConfig /> },
+      { clave: "equipo", icono: Users, titulo: "Equipo", subtitulo: "Invitá al equipo y asigná roles y permisos", keywords: "usuarios roles permisos invitaciones", panel: () => <EquipoConfig /> },
+      { clave: "auditoria", icono: SearchCheck, titulo: "Auditoría", subtitulo: "Quién cambió qué y cuándo, con el antes y el después", keywords: "historial cambios seguridad", panel: () => <AuditoriaConfig />, funcion: "auditoria" },
+      { clave: "exportar", icono: Download, titulo: "Exportar mis datos", subtitulo: "Descargá tu historial. Tus datos son tuyos, siempre.", keywords: "backup csv respaldo descargar", panel: () => <ExportarConfig /> },
+      { clave: "borrar", icono: Trash2, titulo: "Borrar mi cuenta", subtitulo: "Todos los datos del negocio, con 30 días para arrepentirte", keywords: "eliminar baja cuenta", panel: () => <BorrarCuentaConfig /> },
     ],
   },
 ];
-const OPCIONES = GRUPOS.flatMap((g) => g.opciones);
+const OPCIONES = GRUPOS.flatMap((g) => g.opciones.map((o) => ({ ...o, grupo: g.titulo })));
 
 /**
- * Configuración en una sola pantalla: menú por temas a la izquierda y la opción elegida a la derecha.
- * En el celular es lista → detalle (con "volver").
+ * Configuración unificada con buscador instantáneo, navegación agrupada por dominio y
+ * transición lista → detalle en pantallas chicas.
  */
 export function ConfiguracionVista() {
   const router = useRouter();
   const s = useSearchParams().get("s");
+  const [filtro, setFiltro] = useState("");
   const pedida = OPCIONES.find((o) => o.clave === s);
   const actual = pedida ?? OPCIONES[0];
   const { data: config, isPending, isError, error, refetch } = useConfiguracion();
   const plan = usePlan();
+
+  const gruposFiltrados = useMemo(() => {
+    const q = filtro.trim().toLowerCase();
+    if (!q) return GRUPOS;
+    return GRUPOS.map((g) => ({
+      ...g,
+      opciones: g.opciones.filter((o) =>
+        `${g.titulo} ${o.titulo} ${o.subtitulo} ${o.keywords ?? ""}`.toLowerCase().includes(q),
+      ),
+    })).filter((g) => g.opciones.length > 0);
+  }, [filtro]);
+
   if (isPending) return <CargandoFilas filas={8} />;
   if (isError) return <ErrorDatos error={error} onReintentar={() => refetch()} />;
   const ir = (clave: string | null) => router.replace(clave ? `/configuracion?s=${clave}` : "/configuracion", { scroll: false });
 
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <nav aria-label="Opciones de configuración" className={cn("flex flex-col gap-3 lg:sticky lg:top-4", pedida && "max-lg:hidden")}>
-        {GRUPOS.map((g) => (
-          <div key={g.titulo}>
-            <p className="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.titulo}</p>
-            <ul className="flex flex-col">
-              {g.opciones.map((o) => {
-                const Icono = o.icono;
-                return (
-                  <li key={o.clave}>
-                    <button
-                      type="button"
-                      onClick={() => ir(o.clave)}
-                      aria-current={o.clave === actual.clave ? "page" : undefined}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-muted lg:py-1.5",
-                        o.clave === actual.clave && "lg:bg-muted lg:font-medium",
-                      )}
-                    >
-                      <Icono className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="flex-1">{o.titulo}</span>
-                      {o.funcion && !plan.incluye(o.funcion) && <CandadoPlan funcion={o.funcion} />}
-                      <ChevronRight className="size-4 text-muted-foreground lg:hidden" aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+  const bloqueada = Boolean(actual.funcion && plan.listo && !plan.incluye(actual.funcion));
 
-      <section aria-labelledby="config-titulo" className={cn("rounded-xl bg-card ring-1 ring-foreground/10", !pedida && "max-lg:hidden")}>
-        <header className="flex items-center gap-3 border-b p-4">
-          <button type="button" onClick={() => ir(null)} className="-ml-1 rounded-md p-1 hover:bg-muted lg:hidden" aria-label="Volver a todas las opciones">
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <aside className={cn("flex flex-col gap-3 lg:sticky lg:top-18", pedida && "max-lg:hidden")}>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+            placeholder="Buscar ajuste…"
+            aria-label="Buscar opciones de configuración"
+            className="h-9 bg-card pl-8 pr-8 text-sm"
+          />
+          {filtro && (
+            <button
+              type="button"
+              onClick={() => setFiltro("")}
+              aria-label="Limpiar búsqueda"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          )}
+        </div>
+
+        {gruposFiltrados.length === 0 ? (
+          <div className="rounded-xl border border-dashed bg-card/50 p-4">
+            <SinDatos mensaje={`Sin resultados para "${filtro.trim()}".`} />
+          </div>
+        ) : (
+          <nav aria-label="Opciones de configuración" className="flex flex-col gap-4 rounded-xl border bg-card/60 p-2.5">
+            {gruposFiltrados.map((g) => (
+              <div key={g.titulo} className="flex flex-col gap-1">
+                <p className="px-2 pt-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {g.titulo}
+                </p>
+                <ul className="flex flex-col gap-0.5">
+                  {g.opciones.map((o) => {
+                    const Icono = o.icono;
+                    const activo = o.clave === actual.clave;
+                    const bloqueado = Boolean(o.funcion && plan.listo && !plan.incluye(o.funcion));
+                    return (
+                      <li key={o.clave}>
+                        <button
+                          type="button"
+                          onClick={() => ir(o.clave)}
+                          aria-current={activo ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:py-1.5",
+                            activo
+                              ? "lg:bg-primary/10 lg:font-medium lg:text-primary"
+                              : "text-foreground/90 hover:bg-muted/70",
+                            o.clave === "borrar" && !activo && "text-destructive/90 hover:bg-destructive/10 hover:text-destructive",
+                          )}
+                        >
+                          <Icono
+                            className={cn(
+                              "size-4 shrink-0",
+                              activo ? "lg:text-primary text-muted-foreground" : "text-muted-foreground",
+                              o.clave === "borrar" && !activo && "text-destructive/80",
+                            )}
+                            aria-hidden
+                          />
+                          <span className="min-w-0 flex-1 truncate">{o.titulo}</span>
+                          {bloqueado && (
+                            <Lock className="size-3.5 shrink-0 text-muted-foreground/75" aria-label="Requiere mejorar el plan" />
+                          )}
+                          <ChevronRight className="size-4 shrink-0 text-muted-foreground lg:hidden" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        )}
+      </aside>
+
+      <section
+        aria-labelledby="config-titulo"
+        className={cn("overflow-hidden rounded-xl border bg-card shadow-xs", !pedida && "max-lg:hidden")}
+      >
+        <header className="flex items-start gap-3 border-b bg-muted/20 px-4 py-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => ir(null)}
+            className="-ml-1.5 mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            aria-label="Volver a todas las opciones"
+          >
             <ChevronLeft className="size-5" aria-hidden />
           </button>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground" aria-hidden>
-            <actual.icono className="size-4" />
+          <span
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-xl border bg-background text-primary shadow-xs",
+              actual.clave === "borrar" && "text-destructive",
+            )}
+            aria-hidden
+          >
+            <actual.icono className="size-5" />
           </span>
-          <div>
-            <h2 id="config-titulo" className="font-medium">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                {actual.grupo}
+              </span>
+              {bloqueada && actual.funcion && (
+                <span className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  <Lock className="size-3" aria-hidden />
+                  Plan {PLAN_REQUERIDO[actual.funcion] ?? "superior"}
+                </span>
+              )}
+            </div>
+            <h2 id="config-titulo" className="text-lg font-semibold tracking-tight">
               {actual.titulo}
             </h2>
             <p className="text-sm text-muted-foreground">{actual.subtitulo}</p>
           </div>
         </header>
-        <div className="p-4">{actual.funcion && !plan.listo ? null : actual.funcion && !plan.incluye(actual.funcion) ? <MejorarPlan funcion={actual.funcion} compacto /> : actual.panel(config)}</div>
+        <div className="p-4 sm:p-6">
+          {actual.funcion && !plan.listo ? (
+            <CargandoFilas filas={4} />
+          ) : bloqueada && actual.funcion ? (
+            <MejorarPlan funcion={actual.funcion} compacto />
+          ) : (
+            actual.panel(config)
+          )}
+        </div>
       </section>
     </div>
   );

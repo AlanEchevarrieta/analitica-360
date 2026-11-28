@@ -18,6 +18,9 @@ export interface PasarelaConfigItem {
   proveedor: ProveedorPasarela;
   conectado: boolean;
   habilitado: boolean;
+  modoConexion?: "oauth" | "manual" | null;
+  oauthDisponible?: boolean;
+  mpUserId?: string | null;
   publicKey: string | null;
   usoTienda: boolean;
   usoPos: boolean;
@@ -34,6 +37,7 @@ export interface TransaccionItem {
   origenId: string | null;
   idExterno: string | null;
   urlPago: string | null;
+  qrData?: string | null;
   moneda: string;
   montoBruto: number;
   comisionEstimada: number;
@@ -169,7 +173,7 @@ export function useCrearCobro() {
         qrData?: string | null;
         monto: number;
         moneda: string;
-        estado: string;
+        estado: EstadoTransaccion;
       }>("/pasarelas/cobros", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -179,5 +183,30 @@ export function useCrearCobro() {
       void qc.invalidateQueries({ queryKey: ["pasarelas-transacciones"] });
       void qc.invalidateQueries({ queryKey: ["pasarelas-metricas"] });
     },
+  });
+}
+
+export function useVerificarTransaccion() {
+  const api = useApiFetch();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (transaccionId: string) =>
+      api<{ id: string; estado: EstadoTransaccion; pagadoEn: string | null; yaAprobada: boolean }>(
+        `/pasarelas/transacciones/${transaccionId}/verificar`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["pasarelas-transacciones"] });
+      void qc.invalidateQueries({ queryKey: ["pasarelas-metricas"] });
+    },
+  });
+}
+
+export function useConectarMercadoPagoOAuth() {
+  const api = useApiFetch();
+
+  return useMutation({
+    mutationFn: () => api<{ url: string }>("/mercadopago/tienda/conectar", { method: "POST" }),
   });
 }

@@ -1,8 +1,13 @@
-import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { createHmac, randomBytes } from 'node:crypto';
+import { describe, expect, it, vi } from 'vitest';
+import type { ConfigService } from '@nestjs/config';
+import type { Env } from '../../config/env.validation.js';
+import type { PrismaService } from '../../database/prisma.service.js';
+import type { MpTiendaService } from '../mercadopago-tienda/mp-tienda.service.js';
 import { MercadoPagoAdapter } from './adapters/mercadopago.adapter.js';
 import { StripeAdapter } from './adapters/stripe.adapter.js';
 import { UalaAdapter } from './adapters/uala.adapter.js';
+import { PasarelasCoordinadorService } from './pasarelas-coordinador.service.js';
 
 describe('Pasarelas Adapters - Pruebas Unitarias', () => {
   it('Mercado Pago calcula comisiones estimadas correctamente', async () => {
@@ -99,5 +104,131 @@ describe('Pasarelas Adapters - Pruebas Unitarias', () => {
     );
 
     expect(resultadoFalso.reconocido).toBe(false);
+  });
+});
+
+describe('PasarelasCoordinadorService - Unificación OAuth MP, QR y Verificación', () => {
+  function harnessCoordinador(opts?: { tokenOauth?: string | null; estadoPago?: 'pendiente' | 'aprobado' }) {
+    const txs = new Map<string, Record<string, unknown>>();
+    const prisma = {
+      empresaPasarelaConfig: {
+        findMany: vi.fn(async () => []),
+        findUnique: vi.fn(async () => null),
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+      },
+      mpCuentaTienda: {
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+      },
+      tiendaConfig: {
+        findUnique: vi.fn(async () => ({ subdominio: 'acacia' })),
+      },
+      empresa: {
+        findUnique: vi.fn(async () => ({ nombre: 'Acacia' })),
+      },
+      pasarelaTransaccion: {
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          const row = { ...data, createdAt: new Date(), updatedAt: new Date(), pagadoEn: null };
+          txs.set(String(data.id), row);
+          return row;
+        }),
+        findFirst: vi.fn(async ({ where }: { where: { id?: string } }) => (where.id ? (txs.get(where.id) ?? null) : null)),
+        update: vi.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+          const prev = txs.get(where.id) ?? {};
+          const next = { ...prev, ...data };
+          txs.set(where.id, next);
+          return next;
+        }),
+      },
+      lakeEvento: { create: vi.fn(async () => ({})) },
+    } as unknown as PrismaService;
+
+    const clave = randomBytes(32).toString('base64');
+    const config = {
+      get: vi.fn((k: keyof Env) => (k === 'CLAVE_CIFRADO' ? clave : 'https://api.example.com')),
+    } as unknown as ConfigService<Env, true>;
+
+    const mpTienda = {
+      estado: vi.fn(async () => ({
+        disponible: true,
+        cuenta: opts?.tokenOauth ? { mpUserId: 'mp-123', conectadoEn: new Date(), venceEn: new Date() } : null,
+      })),
+      obtenerTokenActivo: vi.fn(async () => opts?.tokenOauth ?? null),
+    } as unknown as MpTiendaService;
+
+    const mpAdapter = {
+      proveedor: 'mercadopago',
+      crearCobro: vi.fn(async () => ({
+        idExterno: 'pref-001',
+        urlPago: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-001',
+        qrData: null,
+        estado: 'pendiente',
+        comisionEstimada: 53.24,
+        montoNeto: 946.76,
+      })),
+      consultarPago: vi.fn(async () => ({ idExterno: 'pref-001', estado: 'pendiente', monto: 0 })),
+      consultarPorReferencia: vi.fn(async () => ({
+        idExterno: 'pay-999',
+        estado: opts?.estadoPago ?? 'aprobado',
+        monto: 1000,
+        pagadoEn: new Date('2026-11-28T12:00:00Z'),
+        comision: 50,
+      })),
+      procesarWebhook: vi.fn(),
+    } as unknown as MercadoPagoAdapter;
+
+    const coordinador = new PasarelasCoordinadorService(
+      prisma,
+      config,
+      mpTienda,
+      mpAdapter,
+      new UalaAdapter(),
+      new StripeAdapter(),
+    );
+
+    return { coordinador, mpAdapter, prisma };
+  }
+
+  it('reporta Mercado Pago conectado vía OAuth sin requerir token manual y genera QR DataURL', async () => {
+    const { coordinador, mpAdapter } = harnessCoordinador({ tokenOauth: 'APP_USR-oauth-token' });
+
+    const cfg = await coordinador.obtenerConfiguracion('emp-1');
+    const mp = cfg.pasarelas.find((p) => p.proveedor === 'mercadopago');
+    expect(mp?.conectado).toBe(true);
+    expect(mp?.modoConexion).toBe('oauth');
+    expect(mp?.oauthDisponible).toBe(true);
+    expect(mp?.mpUserId).toBe('mp-123');
+
+    const cobro = await coordinador.crearCobro('emp-1', {
+      monto: 1000,
+      concepto: 'Mate Imperial',
+      proveedor: 'mercadopago',
+      origenTipo: 'venta_pos',
+    });
+
+    expect(mpAdapter.crearCobro).toHaveBeenCalledWith(
+      { accessToken: 'APP_USR-oauth-token' },
+      expect.objectContaining({ origenId: cobro.transaccionId }),
+      'https://api.example.com',
+    );
+    expect(cobro.qrData).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('verifica en vivo un cobro por referencia externa y respeta idempotencia al aprobarse', async () => {
+    const { coordinador } = harnessCoordinador({ tokenOauth: 'APP_USR-oauth-token', estadoPago: 'aprobado' });
+
+    const cobro = await coordinador.crearCobro('emp-1', {
+      monto: 1000,
+      concepto: 'Venta mostrador',
+      proveedor: 'mercadopago',
+      origenTipo: 'link_rapido',
+    });
+
+    const verif1 = await coordinador.verificarTransaccion('emp-1', cobro.transaccionId);
+    expect(verif1.estado).toBe('aprobado');
+    expect(verif1.yaAprobada).toBe(false);
+
+    const verif2 = await coordinador.verificarTransaccion('emp-1', cobro.transaccionId);
+    expect(verif2.estado).toBe('aprobado');
+    expect(verif2.yaAprobada).toBe(true);
   });
 });

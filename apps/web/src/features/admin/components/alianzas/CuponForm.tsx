@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { NOMBRE_TIPO_CUPON, useCamaras, type CuponDatos } from "../../hooks/use-alianzas";
 import { ReglasEditor } from "./ReglasEditor";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export const CUPON_VACIO: CuponDatos = {
   codigo: "",
@@ -51,7 +51,7 @@ export function CuponForm({ inicial, guardando, onGuardar, onCancelar }: { inici
               </option>
             ))}
           </select>
-          {d.tipo === "referido" && <span className="text-xs text-amber-400">Referidos: la estructura está lista; la lógica se arma más adelante.</span>}
+          {d.tipo === "referido" && <span className="text-xs text-amber-700 dark:text-amber-400">Referidos: la estructura está lista; la lógica se arma más adelante.</span>}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cup-camara">Cámara</Label>

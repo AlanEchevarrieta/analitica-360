@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { DocumentoAcciones } from "@/features/documentos/DocumentoAcciones";
-import { MessageCircle, Printer } from "lucide-react";
+import { Check, MessageCircle, Printer, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
 import { formatoFechaHora, formatoPesos } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import { useAccionesPedido, useColaboradores, usePedido } from "../hooks/use-pedidos";
-import { ORIGENES, type PedidoDetalle } from "../types";
+import { ORIGENES, type EstadoPedido, type PedidoDetalle } from "../types";
 import { SeguimientoPedido } from "./SeguimientoPedido";
 import { AccionesPedido } from "./AccionesPedido";
 import { EstadoPedidoBadge } from "./EstadoPedidoBadge";
@@ -61,6 +62,8 @@ export function PedidoFichaVista({ id }: { id: string }) {
         </span>
         <span className="ml-auto text-lg font-semibold tabular-nums">{formatoPesos(p.total)}</span>
       </div>
+
+      <StepperEstadoPedido estado={p.estado} />
 
       {(p.descuentos.cupon > 0 || p.descuentos.transferencia > 0 || p.descuentos.ofertas > 0 || p.descuentos.formaPagoTienda || p.costoEnvio > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
@@ -138,7 +141,7 @@ export function PedidoFichaVista({ id }: { id: string }) {
 
           <SeguimientoPedido p={p} />
 
-          <EnvioPedido pedidoId={p.id} estado={p.estado} envio={p.envio} />
+          <EnvioPedido pedidoId={p.id} estado={p.estado} envio={p.envio} seguimiento={p.numeroSeguimiento} />
 
           <Card>
             <CardHeader>
@@ -189,6 +192,69 @@ const NOMBRE_PAGO: Record<string, string> = {
   refunded: "Pago devuelto",
   charged_back: "Contracargo",
 };
+
+const PASOS_PEDIDO: { estado: EstadoPedido; etiqueta: string }[] = [
+  { estado: "nuevo", etiqueta: "Nuevo" },
+  { estado: "en_preparacion", etiqueta: "Preparando" },
+  { estado: "listo_despacho", etiqueta: "Listo" },
+  { estado: "despachado", etiqueta: "Despachado" },
+  { estado: "con_transportista", etiqueta: "En camino" },
+  { estado: "entregado", etiqueta: "Entregado" },
+];
+
+/** Línea de progreso visual del flujo operativo del pedido (estilo Tiendanube/Shopify). */
+function StepperEstadoPedido({ estado }: { estado: EstadoPedido }) {
+  if (estado === "cancelado") {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm font-medium text-destructive">
+        <XCircle className="size-4 shrink-0" aria-hidden />
+        Pedido cancelado
+      </div>
+    );
+  }
+
+  const indiceActual = PASOS_PEDIDO.findIndex((p) => p.estado === estado);
+
+  return (
+    <ol
+      aria-label="Progreso del pedido"
+      className="grid grid-cols-3 gap-2 rounded-xl border bg-card/60 p-3 sm:grid-cols-6"
+    >
+      {PASOS_PEDIDO.map((paso, idx) => {
+        const completado = idx < indiceActual;
+        const actual = idx === indiceActual;
+        return (
+          <li
+            key={paso.estado}
+            aria-current={actual ? "step" : undefined}
+            className={cn(
+              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors",
+              actual
+                ? "bg-primary/10 font-semibold text-primary ring-1 ring-primary/30"
+                : completado
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                actual
+                  ? "bg-primary text-primary-foreground"
+                  : completado
+                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                    : "bg-muted text-muted-foreground",
+              )}
+            >
+              {completado ? <Check className="size-3" aria-hidden /> : idx + 1}
+            </span>
+            <span className="truncate">{paso.etiqueta}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** Estado del pago con Mercado Pago de un pedido de la tienda. */
 function PagoBadge({ pago }: { pago: NonNullable<PedidoDetalle["pago"]> }) {

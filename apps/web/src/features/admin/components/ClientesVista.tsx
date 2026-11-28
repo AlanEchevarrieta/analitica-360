@@ -81,7 +81,7 @@ export function ClientesVista() {
                         {e.nombre}
                       </Link>
                       <span className="ml-2 space-x-1">
-                        {e.esDemo && <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-400">DEMO</span>}
+                        {e.esDemo && <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-400">DEMO</span>}
                         {e.baja && <span className="text-[11px] text-muted-foreground">baja {fechaCorta(e.baja)}</span>}
                       </span>
                       <span className="block text-[11px] text-muted-foreground">Cliente desde {fechaCorta(e.alta)}</span>
@@ -97,7 +97,7 @@ export function ClientesVista() {
                       {formatoPesos(e.monto30)}
                       <span className="block text-[11px] text-muted-foreground">
                         {formatoNumero(e.ventas30)} ventas
-                        {v && <span className={cn("ml-1", v.tono === "bien" ? "text-emerald-400" : v.tono === "mal" ? "text-red-400" : "")}>{v.texto}</span>}
+                        {v && <span className={cn("ml-1", v.tono === "bien" ? "text-emerald-700 dark:text-emerald-400" : v.tono === "mal" ? "text-red-700 dark:text-red-400" : "")}>{v.texto}</span>}
                       </span>
                     </TableCell>
                     <TableCell className="tabular-nums">

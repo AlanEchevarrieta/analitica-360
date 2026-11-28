@@ -17,11 +17,21 @@ function errorDe(e: unknown) {
   return e instanceof Error ? e.message : "No se pudo completar la acción";
 }
 
-function Despacho({ acciones, onHecho, pagadoConMp }: { acciones: Acciones; onHecho: () => void; pagadoConMp: boolean }) {
+function Despacho({
+  pedido,
+  acciones,
+  onHecho,
+  pagadoConMp,
+}: {
+  pedido: PedidoDetalle;
+  acciones: Acciones;
+  onHecho: () => void;
+  pagadoConMp: boolean;
+}) {
   const ubicaciones = useUbicaciones();
   const config = useConfiguracionVenta();
-  const [transportista, setTransportista] = useState("");
-  const [seguimiento, setSeguimiento] = useState("");
+  const [transportista, setTransportista] = useState(pedido.transportista ?? "");
+  const [seguimiento, setSeguimiento] = useState(pedido.numeroSeguimiento ?? "");
   const [ubicacion, setUbicacion] = useState("");
   // Pagado con Mercado Pago en la tienda: se propone ese medio (en la caja, "Mercado Pago QR").
   const [formaPago, setFormaPago] = useState(pagadoConMp ? "qr" : "transferencia");
@@ -114,7 +124,7 @@ export function AccionesPedido({ pedido, acciones }: { pedido: PedidoDetalle; ac
       )}
       {pedido.estado === "listo_despacho" &&
         (despachando ? (
-          <Despacho acciones={acciones} onHecho={() => setDespachando(false)} pagadoConMp={pedido.pago?.estado === "approved"} />
+          <Despacho pedido={pedido} acciones={acciones} onHecho={() => setDespachando(false)} pagadoConMp={pedido.pago?.estado === "approved"} />
         ) : (
           <Button onClick={() => setDespachando(true)}>Despachar</Button>
         ))}

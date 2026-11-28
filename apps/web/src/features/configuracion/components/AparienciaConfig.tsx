@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const opcion = (activa: boolean) =>
   cn(
-    "flex items-center gap-3 rounded-lg p-3 text-left ring-1 transition-colors hover:bg-muted",
-    activa ? "ring-2 ring-primary" : "ring-foreground/10",
+    "flex cursor-pointer items-center gap-3 rounded-lg p-3 text-left ring-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    activa ? "bg-primary/5 ring-2 ring-primary" : "ring-border",
   );
 
 /** Modo claro/oscuro y paleta de colores. Se guarda en este dispositivo. */

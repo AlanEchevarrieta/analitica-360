@@ -247,10 +247,10 @@ export function useAccionesAlianzas() {
 
 export const NOMBRE_CICLO: Record<Ciclo, string> = { mensual: "Mensual", trimestral: "Trimestral", anual: "Anual" };
 export const NOMBRE_ESTADO_CLIENTE: Record<EstadoCliente, { texto: string; clase: string }> = {
-  prueba: { texto: "En mes gratis", clase: "text-sky-400" },
+  prueba: { texto: "En mes gratis", clase: "text-sky-700 dark:text-sky-400" },
   sin_convertir: { texto: "No pagó", clase: "text-muted-foreground" },
-  activo: { texto: "Activo", clase: "text-emerald-400" },
-  baja: { texto: "Baja", clase: "text-red-400" },
+  activo: { texto: "Activo", clase: "text-emerald-700 dark:text-emerald-400" },
+  baja: { texto: "Baja", clase: "text-red-700 dark:text-red-400" },
 };
 export const NOMBRE_TIPO_CUPON: Record<Cupon["tipo"], string> = { camara: "Cámara", descuento: "Descuento", referido: "Referido" };
 export const fechaAR = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");

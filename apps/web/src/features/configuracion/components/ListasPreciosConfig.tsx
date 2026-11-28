@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
 import { Input } from "@/components/ui/input";
 import { formatoPesos } from "@/lib/formato";
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/features/listas-precios/listas-precios";
 
 const error = (e: unknown) => toast.error(e instanceof Error ? e.message : "No se pudo guardar");
-const selectClase = "h-8 rounded-lg border bg-transparent px-2";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const VACIA = { nombre: "", ajuste: "", redondeo: 100 };
 
 /** Convierte lo escrito ("-15", "15,5") a número; null si no es válido. */
@@ -33,6 +34,8 @@ export function ListasPreciosConfig() {
   const guardar = useGuardarListaPrecio();
   const [nueva, setNueva] = useState(VACIA);
   const ajuste = aAjuste(nueva.ajuste);
+  if (listas.isPending) return <CargandoFilas filas={3} />;
+  if (listas.isError) return <ErrorDatos error={listas.error} onReintentar={() => listas.refetch()} />;
 
   return (
     <div className="flex flex-col gap-3 text-sm">

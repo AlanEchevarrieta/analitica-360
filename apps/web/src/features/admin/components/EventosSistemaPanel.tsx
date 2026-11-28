@@ -12,10 +12,10 @@ import { useAccionesAdmin, useEventosAdmin, useResumenEventosAdmin, type EventoA
 import { Indicador, Panel } from "./comunes";
 
 const ESTADOS_EVENTO: Record<EventoAdmin["estado"], { texto: string; clase: string }> = {
-  pendiente: { texto: "Pendiente", clase: "bg-amber-500/15 text-amber-400" },
-  procesando: { texto: "Procesando", clase: "bg-sky-500/15 text-sky-400" },
-  hecho: { texto: "Hecho", clase: "bg-emerald-500/15 text-emerald-400" },
-  fallo: { texto: "En fallo", clase: "bg-red-500/15 text-red-400" },
+  pendiente: { texto: "Pendiente", clase: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  procesando: { texto: "Procesando", clase: "bg-sky-500/15 text-sky-700 dark:text-sky-400" },
+  hecho: { texto: "Hecho", clase: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
+  fallo: { texto: "En fallo", clase: "bg-red-500/15 text-red-700 dark:text-red-400" },
 };
 
 const TIPOS_EVENTO = [
@@ -48,7 +48,7 @@ export function AvisoEventosFallidos() {
     <Link
       prefetch={false}
       href="/admin/sistema#eventos"
-      className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200 hover:bg-red-500/15"
+      className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-800 hover:bg-red-500/15 dark:text-red-200"
     >
       <span className="inline-flex items-center gap-1.5 font-medium">
         <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -97,7 +97,7 @@ export function EventosSistemaPanel() {
         accion={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="h-8 rounded-lg border bg-transparent px-2 text-xs"
+              className="h-8 rounded-lg border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Filtrar por estado"
               value={estado}
               onChange={(e) => setEstado(e.target.value)}
@@ -109,7 +109,7 @@ export function EventosSistemaPanel() {
               <option value="hecho">Hechos</option>
             </select>
             <select
-              className="h-8 rounded-lg border bg-transparent px-2 text-xs"
+              className="h-8 rounded-lg border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Filtrar por tipo"
               value={tipo}
               onChange={(e) => setTipo(e.target.value)}
@@ -163,7 +163,7 @@ export function EventosSistemaPanel() {
                     </TableCell>
                     <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={ev.ultimoError ?? destinatario ?? ""}>
                       {ev.ultimoError ? (
-                        <span className="text-red-400">{ev.ultimoError}</span>
+                        <span className="text-red-700 dark:text-red-400">{ev.ultimoError}</span>
                       ) : destinatario ? (
                         <span>Para: {destinatario}</span>
                       ) : (

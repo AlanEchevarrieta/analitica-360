@@ -15,7 +15,7 @@ import { Indicador, Panel } from "./comunes";
 import { RegistrarCobro } from "./RegistrarCobro";
 import { CuotasVencidasPanel } from "./alianzas/CuotasCliente";
 
-const selectClase = "h-8 rounded-lg border bg-transparent px-2 text-sm";
+const selectClase = "h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function PagosVista() {
   const [estado, setEstado] = useState("");
@@ -115,7 +115,7 @@ export function PagosVista() {
                   <TableCell className="hidden text-right tabular-nums md:table-cell">{p.descuentoArs ? formatoPesos(p.descuentoArs) : "—"}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
                     {formatoPesos(p.montoArs)}
-                    {p.estado === "devuelto" && <span className="block text-xs font-normal text-red-400" title={p.devolucionMotivo ?? undefined}>Devuelto</span>}
+                    {p.estado === "devuelto" && <span className="block text-xs font-normal text-red-700 dark:text-red-400" title={p.devolucionMotivo ?? undefined}>Devuelto</span>}
                   </TableCell>
                   <TableCell className="text-right">
                     {p.estado === "confirmado" && (

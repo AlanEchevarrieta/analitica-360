@@ -96,14 +96,60 @@ export class MercadoPagoAdapter implements PasarelaAdapter {
     const data = (await res.json()) as {
       status: string;
       transaction_amount: number;
+      external_reference?: string;
       date_approved?: string;
       fee_details?: Array<{ amount: number }>;
     };
 
+    return this.mapearPago(idExterno, data);
+  }
+
+  async consultarPorReferencia(
+    credenciales: Record<string, string>,
+    referenciaExterna: string,
+  ): Promise<DetallePagoResult | null> {
+    const accessToken = credenciales.accessToken;
+    if (!accessToken || !referenciaExterna) return null;
+
+    const url = `https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(referenciaExterna)}&sort=date_created&criteria=desc&limit=5`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+
+    if (!res?.ok) return null;
+    const json = (await res.json().catch(() => null)) as {
+      results?: Array<{
+        id: number | string;
+        status: string;
+        transaction_amount: number;
+        external_reference?: string;
+        date_approved?: string;
+        fee_details?: Array<{ amount: number }>;
+      }>;
+    } | null;
+
+    const pagos = json?.results ?? [];
+    if (pagos.length === 0) return null;
+    const elegido = pagos.find((p) => p.status === 'approved') ?? pagos[0]!;
+    return this.mapearPago(String(elegido.id), elegido);
+  }
+
+  private mapearPago(
+    idExterno: string,
+    data: {
+      status: string;
+      transaction_amount: number;
+      external_reference?: string;
+      date_approved?: string;
+      fee_details?: Array<{ amount: number }>;
+    },
+  ): DetallePagoResult {
     const estadoMap: Record<string, 'aprobado' | 'rechazado' | 'pendiente'> = {
       approved: 'aprobado',
       rejected: 'rechazado',
       cancelled: 'rechazado',
+      refunded: 'rechazado',
       in_process: 'pendiente',
       pending: 'pendiente',
     };
@@ -112,6 +158,7 @@ export class MercadoPagoAdapter implements PasarelaAdapter {
 
     return {
       idExterno,
+      referenciaExterna: data.external_reference,
       estado: estadoMap[data.status] ?? 'pendiente',
       monto: Number(data.transaction_amount || 0),
       pagadoEn: data.date_approved ? new Date(data.date_approved) : null,
@@ -236,6 +283,7 @@ export class MercadoPagoAdapter implements PasarelaAdapter {
         reconocido: true,
         proveedor: this.proveedor,
         idExterno: detalle.idExterno,
+        referenciaExterna: detalle.referenciaExterna,
         estadoNuevo: detalle.estado,
         montoPagado: detalle.monto,
         pagadoEn: detalle.pagadoEn ?? new Date(),

@@ -70,7 +70,7 @@ export function CommandPalette() {
       moduloId?: NavItem["moduloId"];
       para?: NavItem["para"];
     }) => {
-      if (item.href === "/admin" && !esAdmin) return false;
+      if (item.href.startsWith("/admin") && !esAdmin) return false;
       if (item.href === "/documentos" && rol !== "dueno" && rol !== "contador") return false;
       if (item.modulo && !puede(item.modulo)) return false;
       if (item.moduloId && modulosEfectivos[item.moduloId] === false) return false;

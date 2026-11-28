@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   haVistoTour,
   iniciarTourAnalitica360,
@@ -74,6 +75,8 @@ export function BotonTour() {
     });
   };
 
+  const tourVisto = haVistoTour();
+
   return (
     <Button
       type="button"
@@ -82,7 +85,10 @@ export function BotonTour() {
       onClick={handleClick}
       title={`Iniciar tour guiado de ${defModulo ? defModulo.nombre : "la plataforma"}`}
       aria-label={`Tour guiado: ${defModulo ? defModulo.nombre : "plataforma"}`}
-      className="h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+      className={cn(
+        "h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer",
+        tourVisto && "hidden sm:inline-flex",
+      )}
     >
       <Compass className="size-3.5" aria-hidden />
       <span className="hidden xl:inline">

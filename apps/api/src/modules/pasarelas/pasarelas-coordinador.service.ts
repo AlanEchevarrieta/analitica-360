@@ -1,13 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import QRCode from 'qrcode';
 import { cifrar, descifrar } from '../../common/cifrado.js';
 import type { Env } from '../../config/env.validation.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import { MpTiendaService } from '../mercadopago-tienda/mp-tienda.service.js';
 import { MercadoPagoAdapter } from './adapters/mercadopago.adapter.js';
 import type { PasarelaAdapter } from './adapters/pasarela.adapter.interface.js';
 import { StripeAdapter } from './adapters/stripe.adapter.js';
@@ -27,6 +31,7 @@ export class PasarelasCoordinadorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Env, true>,
+    private readonly mpTienda: MpTiendaService,
     mpAdapter: MercadoPagoAdapter,
     ualaAdapter: UalaAdapter,
     stripeAdapter: StripeAdapter,
@@ -50,24 +55,62 @@ export class PasarelasCoordinadorService {
     return adapter;
   }
 
+  /**
+   * Resuelve credenciales activas de la empresa: prioriza configuración manual en EmpresaPasarelaConfig
+   * y, para Mercado Pago, cae automáticamente en la cuenta OAuth conectada (MpCuentaTienda).
+   */
+  private async resolverCredenciales(
+    empresaId: string,
+    proveedor: ProveedorPasarela,
+  ): Promise<{ credenciales: Record<string, string>; webhookSecret: string | null; modo: 'oauth' | 'manual' } | null> {
+    const config = await this.prisma.empresaPasarelaConfig.findUnique({
+      where: { empresaId_proveedor: { empresaId, proveedor } },
+    });
+
+    if (config?.habilitado) {
+      try {
+        const credenciales = JSON.parse(descifrar(config.credenciales, this.claveCifrado)) as Record<string, string>;
+        const webhookSecret = config.webhookSecret ? descifrar(config.webhookSecret, this.claveCifrado) : null;
+        return { credenciales, webhookSecret, modo: 'manual' };
+      } catch {
+        throw new Error('Error al descifrar credenciales de la pasarela');
+      }
+    }
+
+    if (proveedor === 'mercadopago') {
+      const accessToken = await this.mpTienda.obtenerTokenActivo(empresaId).catch(() => null);
+      if (accessToken) {
+        return { credenciales: { accessToken }, webhookSecret: null, modo: 'oauth' };
+      }
+    }
+
+    return null;
+  }
+
   /** Devuelve el estado de conexión de las pasarelas para una empresa (sin exponer secretos). */
   async obtenerConfiguracion(empresaId: string) {
-    const configs = await this.prisma.empresaPasarelaConfig.findMany({
-      where: { empresaId },
-    });
+    const [configs, mpOauth] = await Promise.all([
+      this.prisma.empresaPasarelaConfig.findMany({ where: { empresaId } }),
+      this.mpTienda.estado(empresaId).catch(() => ({ disponible: false, cuenta: null })),
+    ]);
 
     const lista = (['mercadopago', 'uala', 'stripe'] as ProveedorPasarela[]).map((prov) => {
       const encontrada = configs.find((c) => c.proveedor === prov);
+      const manualActivo = Boolean(encontrada?.habilitado);
+      const oauthActivo = prov === 'mercadopago' && Boolean(mpOauth.cuenta);
       return {
         proveedor: prov,
-        conectado: Boolean(encontrada?.habilitado),
-        habilitado: encontrada?.habilitado ?? false,
+        conectado: manualActivo || oauthActivo,
+        habilitado: manualActivo || oauthActivo,
+        modoConexion: manualActivo ? ('manual' as const) : oauthActivo ? ('oauth' as const) : null,
+        oauthDisponible: prov === 'mercadopago' ? mpOauth.disponible : false,
+        mpUserId: prov === 'mercadopago' ? (mpOauth.cuenta?.mpUserId ?? null) : null,
         publicKey: encontrada?.publicKey ?? null,
         usoTienda: encontrada?.usoTienda ?? true,
         usoPos: encontrada?.usoPos ?? true,
         usoCuentas: encontrada?.usoCuentas ?? true,
         usoTurnos: encontrada?.usoTurnos ?? true,
-        conectadoEn: encontrada?.conectadoEn ?? null,
+        conectadoEn: encontrada?.conectadoEn ?? (oauthActivo ? mpOauth.cuenta!.conectadoEn : null),
         actualizadoEn: encontrada?.actualizadoEn ?? null,
       };
     });
@@ -116,40 +159,26 @@ export class PasarelasCoordinadorService {
     });
   }
 
-  /** Desconecta una pasarela de la empresa. */
+  /** Desconecta una pasarela de la empresa (incluyendo cuenta OAuth en Mercado Pago). */
   async desconectar(empresaId: string, proveedor: ProveedorPasarela) {
     await this.prisma.empresaPasarelaConfig.deleteMany({
       where: { empresaId, proveedor },
     });
+    if (proveedor === 'mercadopago') {
+      await this.prisma.mpCuentaTienda.deleteMany({ where: { empresaId } });
+    }
     return { ok: true };
   }
 
   /** Genera una intención de cobro y devuelve el link de pago / QR. */
   async crearCobro(empresaId: string, dto: CrearCobroRapidoDto) {
-    const config = await this.prisma.empresaPasarelaConfig.findUnique({
-      where: {
-        empresaId_proveedor: {
-          empresaId,
-          proveedor: dto.proveedor,
-        },
-      },
-    });
-
-    if (!config || !config.habilitado) {
+    const resuelta = await this.resolverCredenciales(empresaId, dto.proveedor);
+    if (!resuelta) {
       throw new BadRequestException(
-        `La pasarela ${dto.proveedor} no está configurada o habilitada para este comercio`,
+        `La pasarela ${dto.proveedor} no está conectada para este comercio`,
       );
     }
-
-    let credenciales: Record<string, string>;
-    try {
-      credenciales = JSON.parse(descifrar(config.credenciales, this.claveCifrado)) as Record<
-        string,
-        string
-      >;
-    } catch {
-      throw new Error('Error al descifrar credenciales de la pasarela');
-    }
+    const { credenciales } = resuelta;
 
     const tiendaConfig = await this.prisma.tiendaConfig.findUnique({
       where: { empresaId },
@@ -166,6 +195,7 @@ export class PasarelasCoordinadorService {
       tiendaConfig?.subdominio ||
       (empresa?.nombre ? this.slugify(empresa.nombre) : undefined);
 
+    const transaccionId = randomUUID();
     const adapter = this.getAdapter(dto.proveedor);
     const resultado = await adapter.crearCobro(
       credenciales,
@@ -176,22 +206,29 @@ export class PasarelasCoordinadorService {
         clienteNombre: dto.clienteNombre,
         clienteEmail: dto.clienteEmail,
         origenTipo: dto.origenTipo || 'link_rapido',
-        origenId: dto.origenId,
+        origenId: dto.origenId || transaccionId,
         urlVuelta: dto.urlVuelta,
         negocioSlug,
       },
       this.apiUrlPublica,
     );
 
+    const qrData =
+      resultado.qrData ||
+      (resultado.urlPago
+        ? await QRCode.toDataURL(resultado.urlPago, { width: 260, margin: 1 }).catch(() => null)
+        : null);
+
     const transaccion = await this.prisma.pasarelaTransaccion.create({
       data: {
+        id: transaccionId,
         empresaId,
         proveedor: dto.proveedor,
         origenTipo: dto.origenTipo || 'link_rapido',
         origenId: dto.origenId ?? null,
         idExterno: resultado.idExterno,
         urlPago: resultado.urlPago,
-        qrData: resultado.qrData,
+        qrData,
         moneda: dto.moneda || 'ARS',
         montoBruto: new Prisma.Decimal(dto.monto),
         comisionEstimada: new Prisma.Decimal(resultado.comisionEstimada),
@@ -226,11 +263,83 @@ export class PasarelasCoordinadorService {
     return {
       transaccionId: transaccion.id,
       urlPago: resultado.urlPago,
-      qrData: resultado.qrData,
+      qrData,
       idExterno: resultado.idExterno,
       monto: dto.monto,
       moneda: dto.moneda || 'ARS',
       estado: resultado.estado,
+    };
+  }
+
+  /** Consulta en vivo el estado del pago contra la pasarela y actualiza la transacción si cambió. */
+  async verificarTransaccion(empresaId: string, transaccionId: string) {
+    const transaccion = await this.prisma.pasarelaTransaccion.findFirst({
+      where: { id: transaccionId, empresaId },
+    });
+    if (!transaccion) throw new NotFoundException('Transacción no encontrada');
+
+    if (transaccion.estado === 'aprobado') {
+      return {
+        id: transaccion.id,
+        estado: transaccion.estado,
+        pagadoEn: transaccion.pagadoEn,
+        yaAprobada: true,
+      };
+    }
+
+    const proveedor = transaccion.proveedor as ProveedorPasarela;
+    const resuelta = await this.resolverCredenciales(empresaId, proveedor);
+    if (!resuelta) {
+      throw new BadRequestException(`La pasarela ${proveedor} no está conectada para verificar el pago`);
+    }
+
+    const adapter = this.getAdapter(proveedor);
+    let detalle = transaccion.idExterno
+      ? await adapter.consultarPago(resuelta.credenciales, transaccion.idExterno)
+      : null;
+
+    if ((!detalle || detalle.estado === 'pendiente') && adapter.consultarPorReferencia) {
+      const porRef = await adapter.consultarPorReferencia(
+        resuelta.credenciales,
+        transaccion.origenId || transaccion.id,
+      );
+      if (porRef) detalle = porRef;
+    }
+
+    if (!detalle || detalle.estado === transaccion.estado) {
+      return {
+        id: transaccion.id,
+        estado: transaccion.estado,
+        pagadoEn: transaccion.pagadoEn,
+        yaAprobada: false,
+      };
+    }
+
+    const actualizada = await this.prisma.pasarelaTransaccion.update({
+      where: { id: transaccion.id },
+      data: {
+        estado: detalle.estado,
+        idExterno: detalle.idExterno || transaccion.idExterno,
+        pagadoEn: detalle.estado === 'aprobado' ? (detalle.pagadoEn ?? new Date()) : transaccion.pagadoEn,
+        ...(detalle.comision != null
+          ? {
+              comisionEstimada: new Prisma.Decimal(detalle.comision),
+              montoNeto: new Prisma.Decimal(Math.max(0, Number(transaccion.montoBruto) - detalle.comision)),
+            }
+          : {}),
+        actualizadoEn: new Date(),
+      },
+    });
+
+    if (actualizada.estado === 'aprobado') {
+      await this.ejecutarEfectoSecundarioAprobado(actualizada);
+    }
+
+    return {
+      id: actualizada.id,
+      estado: actualizada.estado,
+      pagadoEn: actualizada.pagadoEn,
+      yaAprobada: false,
     };
   }
 
@@ -276,6 +385,7 @@ export class PasarelasCoordinadorService {
         origenId: t.origenId,
         idExterno: t.idExterno,
         urlPago: t.urlPago,
+        qrData: t.qrData,
         moneda: t.moneda,
         montoBruto: Number(t.montoBruto),
         comisionEstimada: Number(t.comisionEstimada),
@@ -468,24 +578,18 @@ export class PasarelasCoordinadorService {
       empresaId = transaccion.empresaId;
     }
 
-    // Buscamos la configuración de pasarela de la empresa para tener sus credenciales y webhookSecret
-    const config = empresaId
-      ? await this.prisma.empresaPasarelaConfig.findUnique({
-          where: { empresaId_proveedor: { empresaId, proveedor } },
-        })
-      : null;
-
+    // Buscamos la configuración / credenciales activas (manual u OAuth para Mercado Pago)
     let credenciales: Record<string, string> = {};
     let webhookSecret: string | null = null;
 
-    if (config) {
-      try {
-        credenciales = JSON.parse(descifrar(config.credenciales, this.claveCifrado)) as Record<string, string>;
-        if (config.webhookSecret) {
-          webhookSecret = descifrar(config.webhookSecret, this.claveCifrado);
-        }
-      } catch (e) {
-        this.logger.error(`Error descifrando credenciales para webhook: ${String(e)}`);
+    if (empresaId) {
+      const resuelta = await this.resolverCredenciales(empresaId, proveedor).catch((e) => {
+        this.logger.error(`Error resolviendo credenciales para webhook: ${String(e)}`);
+        return null;
+      });
+      if (resuelta) {
+        credenciales = resuelta.credenciales;
+        webhookSecret = resuelta.webhookSecret;
       }
     }
 
@@ -496,11 +600,19 @@ export class PasarelasCoordinadorService {
     }
 
     if (!transaccion) {
+      const esUuidRef = resultado.referenciaExterna
+        ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resultado.referenciaExterna)
+        : false;
       transaccion = await this.prisma.pasarelaTransaccion.findFirst({
         where: {
           proveedor,
-          idExterno: resultado.idExterno,
           ...(empresaId ? { empresaId } : {}),
+          OR: [
+            { idExterno: resultado.idExterno },
+            ...(esUuidRef && resultado.referenciaExterna
+              ? [{ id: resultado.referenciaExterna }, { origenId: resultado.referenciaExterna }]
+              : []),
+          ],
         },
       });
     }

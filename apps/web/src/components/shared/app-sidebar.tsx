@@ -381,6 +381,19 @@ export function AppSidebar() {
               )}
             </SidebarMenuItem>
 
+            {esAdmin && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/admin" />}
+                  isActive={activo("/admin")}
+                  tooltip="Consola Superadmin"
+                >
+                  <Shield />
+                  <span>Superadmin</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+
             {verConfig && (
               <SidebarMenuItem id="tour-configuracion">
                 <SidebarMenuButton
@@ -399,7 +412,7 @@ export function AppSidebar() {
                 <DropdownMenuTrigger
                   render={
                     <SidebarMenuButton
-                      isActive={activo("/guias") || activo("/planes") || activo("/recomendar") || activo("/admin")}
+                      isActive={activo("/guias") || activo("/planes") || activo("/recomendar")}
                     />
                   }
                 >
@@ -420,15 +433,6 @@ export function AppSidebar() {
                       <Gift className="size-4" aria-hidden />
                       Recomendá y ganá
                     </DropdownMenuItem>
-                  )}
-                  {esAdmin && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem render={<Link href="/admin" />}>
-                        <Shield className="size-4" aria-hidden />
-                        Consola Superadmin
-                      </DropdownMenuItem>
-                    </>
                   )}
                   {!dispositivo.instalada && (
                     <>
