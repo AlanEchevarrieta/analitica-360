@@ -98,13 +98,13 @@ export function VentasListado() {
                         {v.numeroVenta ?? "Ver"}
                       </Link>
                       {/* En celular y tablet las columnas secundarias van debajo del número. */}
-                      <div className="mt-0.5 max-w-[55vw] truncate text-xs text-muted-foreground lg:hidden">
+                      <div className="mt-0.5 max-w-[55vw] truncate text-xs text-muted-foreground md:max-w-[280px] lg:hidden">
                         {formatoFechaHora(v.fecha)}
                         {v.clienteNombre ? ` · ${v.clienteNombre}` : ""}
                         {v.ubicacion ? ` · ${v.ubicacion}` : ""}
                         {v.cargadoPor ? ` · ${v.cargadoPor}` : ""}
                       </div>
-                      <div className="max-w-[55vw] truncate text-xs text-muted-foreground lg:hidden">{v.productos}</div>
+                      <div className="max-w-[55vw] truncate text-xs text-muted-foreground md:max-w-[280px] lg:hidden">{v.productos}</div>
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap tabular-nums lg:table-cell">{formatoFechaHora(v.fecha)}</TableCell>
                     <TableCell className="hidden lg:table-cell">{v.clienteNombre ?? <span className="text-muted-foreground/60">—</span>}</TableCell>
