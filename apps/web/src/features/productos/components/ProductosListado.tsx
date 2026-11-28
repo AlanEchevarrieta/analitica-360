@@ -59,7 +59,7 @@ export function ProductosListado() {
             value={filtros.busqueda}
             onChange={(e) => cambiar({ busqueda: e.target.value })}
           />
-          <div className="flex gap-1" role="group" aria-label="Estado">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Estado">
             {ESTADOS.map((e) => (
               <Button
                 key={e.valor}
@@ -72,14 +72,14 @@ export function ProductosListado() {
               </Button>
             ))}
           </div>
-          <div className="flex gap-1 sm:border-l sm:pl-3" role="group" aria-label="Tipo">
+          <div className="flex flex-wrap gap-1 sm:border-l sm:pl-3" role="group" aria-label="Tipo">
             {TIPOS.map((t) => (
               <Button key={t.valor} size="sm" variant={filtros.tipo === t.valor ? "secondary" : "ghost"} aria-pressed={filtros.tipo === t.valor} onClick={() => cambiar({ tipo: t.valor })}>
                 {t.etiqueta}
               </Button>
             ))}
           </div>
-          <div className="flex gap-1 sm:border-l sm:pl-3" role="group" aria-label="Ordenar">
+          <div className="flex flex-wrap gap-1 sm:border-l sm:pl-3" role="group" aria-label="Ordenar">
             {ORDENES.map((o) => (
               <Button
                 key={o.valor}
