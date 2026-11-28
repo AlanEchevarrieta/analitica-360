@@ -92,7 +92,7 @@ export function BotonTour() {
     >
       <Compass className="size-3.5" aria-hidden />
       <span className="hidden xl:inline">
-        {moduloActual === "general" ? "Guía interactiva" : `Guía (${defModulo?.nombre.split(" ")[0]})`}
+        {moduloActual === "general" ? "Guía interactiva" : `Guía (${defModulo?.nombre.split(" ")[0].replace(/[,.:]+$/, "")})`}
       </span>
     </Button>
   );
