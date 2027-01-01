@@ -25,12 +25,12 @@ function lineasDe(p: PresupuestoFicha): LineaProducto[] {
 }
 
 /** Alta y edición de un presupuesto: cliente, productos con precio editable, descuento, validez y notas. */
-export function PresupuestoForm({ inicial, onListo, onCancelar }: { inicial?: PresupuestoFicha; onListo: (id: string) => void; onCancelar?: () => void }) {
+export function PresupuestoForm({ inicial, clienteInicial, onListo, onCancelar }: { inicial?: PresupuestoFicha; clienteInicial?: string | null; onListo: (id: string) => void; onCancelar?: () => void }) {
   const clientes = useClientes();
   const config = useConfigDocumentos();
   const { crear, editar } = useAccionesPresupuesto();
   const [lineas, setLineas] = useState<LineaProducto[]>(() => (inicial ? lineasDe(inicial) : []));
-  const [cliente, setCliente] = useState(inicial?.cliente?.nombre ?? inicial?.clienteNombre ?? "");
+  const [cliente, setCliente] = useState(inicial?.cliente?.nombre ?? inicial?.clienteNombre ?? clienteInicial ?? "");
   const [descuento, setDescuento] = useState(inicial?.descuento ? String(inicial.descuento) : "");
   const [notas, setNotas] = useState(inicial?.notas ?? "");
   const [validez, setValidez] = useState<string | null>(inicial && inicial.validoHasta >= hoyAR() ? inicial.validoHasta : null);

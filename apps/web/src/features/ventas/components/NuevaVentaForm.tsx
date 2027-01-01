@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { CloudOff, Loader2, PauseCircle, Play, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
+import { useApiFetch } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api-client";
 import {
   actualizarErrorCola,
@@ -159,9 +160,18 @@ function recordar(cobro: DatosCobro) {
  * `presupuestoId`: "Pasar a venta" desde un presupuesto (carga sus productos, precios, cliente y descuento).
  * `turno`: "Cobrar" un turno de la agenda (carga el servicio y el cliente; al registrar, el turno queda atendido).
  */
-export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }: { presupuestoId?: string | null; turno?: { id: string; fecha: string } | null }) {
+export function NuevaVentaForm({
+  presupuestoId = null,
+  turno: turnoRef = null,
+  oportunidad: oportunidadRef = null,
+}: {
+  presupuestoId?: string | null;
+  turno?: { id: string; fecha: string } | null;
+  oportunidad?: { id: string; clienteNombre: string | null } | null;
+}) {
   const router = useRouter();
   const { orgId } = useAuth();
+  const api = useApiFetch();
   const [carrito, setCarrito] = useState<LineaCarrito[]>([]);
   const presupuesto = usePresupuesto(presupuestoId);
   const { aceptar } = useAccionesPresupuesto();
@@ -169,7 +179,9 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
   // undefined = la lista la define el cliente elegido; null = precio normal a mano.
   const [listaElegida, setListaElegida] = useState<string | null | undefined>(undefined);
   const config = useConfiguracionVenta();
-  const [eleccion, setCobro] = useState<DatosCobro>(COBRO_VACIO);
+  const [eleccion, setCobro] = useState<DatosCobro>(() =>
+    oportunidadRef?.clienteNombre ? { ...COBRO_VACIO, cliente: oportunidadRef.clienteNombre } : COBRO_VACIO,
+  );
   const preferencias = useSyncExternalStore(sinSuscripcion, leerPreferencias, () => SIN_PREFERENCIAS);
   const cobro: DatosCobro = {
     ...eleccion,
@@ -504,6 +516,13 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         clienteId,
         idempotencyKey,
       });
+
+      if (oportunidadRef?.id) {
+        await api(`/crm/oportunidades/${oportunidadRef.id}/vincular`, {
+          method: "POST",
+          body: JSON.stringify({ ventaId: venta.id }),
+        }).catch(() => undefined);
+      }
 
       if (desdePresupuesto) {
         // La venta queda asociada al presupuesto (aceptado) y se abre su ficha para mandar el comprobante.

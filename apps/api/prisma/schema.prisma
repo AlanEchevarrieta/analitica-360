@@ -137,6 +137,8 @@ model Empresa {
   pasarelaTransacciones PasarelaTransaccion[]
   cajaSesiones          CajaSesion[]
   cajaMovimientos       CajaMovimiento[]
+  oportunidades         Oportunidad[]
+  oportunidadesTareas   OportunidadTarea[]
 
   @@unique([camaraId, ordenCamara])
   @@map("empresas")
@@ -281,6 +283,8 @@ model Usuario {
   cajasApertura          CajaSesion[]           @relation("CajaUsuarioApertura")
   cajasCierre            CajaSesion[]           @relation("CajaUsuarioCierre")
   cajaMovimientos        CajaMovimiento[]
+  oportunidadesAsignadas Oportunidad[]          @relation("OportunidadResponsable")
+  oportunidadesTareas    OportunidadTarea[]     @relation("OportunidadTareaAsignado")
 
   @@index([empresaId])
   @@map("usuarios")
@@ -1031,6 +1035,7 @@ model Cliente {
   ventas        Venta[]
   cobros        CobroCliente[]
   pedidos       Pedido[]
+  oportunidades Oportunidad[]
 
   cuentaTienda CuentaTienda?
 
@@ -2764,6 +2769,66 @@ model ProyectoEvento {
   proyecto   Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
   @@index([proyectoId, createdAt])
   @@map("proyectos_eventos")
+}
+
+// ==== Embudo CRM (oportunidades y tareas de seguimiento) ====
+
+model Oportunidad {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresaId        String    @map("empresa_id") @db.Uuid
+  titulo           String    @db.VarChar(180)
+  clienteId        String?   @map("cliente_id") @db.Uuid
+  contactoNombre   String?   @map("contacto_nombre") @db.VarChar(140)
+  contactoTelefono String?   @map("contacto_telefono") @db.VarChar(40)
+  contactoEmail    String?   @map("contacto_email") @db.VarChar(160)
+  /// nuevo | contactado | presupuestado | negociacion | ganado | perdido
+  etapa            String    @default("nuevo") @db.VarChar(20)
+  valorEstimado    Decimal   @default(0) @map("valor_estimado") @db.Decimal(14, 2)
+  probabilidad     Int       @default(15)
+  /// whatsapp | instagram | web | referido | mostrador | otro
+  origen           String?   @db.VarChar(30)
+  responsableId    String?   @map("responsable_id") @db.Uuid
+  cierreEstimado   DateTime? @map("cierre_estimado") @db.Date
+  motivoPerdida    String?   @map("motivo_perdida") @db.VarChar(240)
+  notas            String?   @db.VarChar(2000)
+  presupuestoId    String?   @map("presupuesto_id") @db.Uuid
+  ventaId          String?   @map("venta_id") @db.Uuid
+  cerradoEn        DateTime? @map("cerrado_en")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  empresa     Empresa            @relation(fields: [empresaId], references: [id])
+  cliente     Cliente?           @relation(fields: [clienteId], references: [id])
+  responsable Usuario?           @relation("OportunidadResponsable", fields: [responsableId], references: [id])
+  tareas      OportunidadTarea[]
+
+  @@index([empresaId, etapa, deletedAt])
+  @@index([empresaId, responsableId])
+  @@index([clienteId])
+  @@map("oportunidades")
+}
+
+model OportunidadTarea {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresaId     String    @map("empresa_id") @db.Uuid
+  oportunidadId String    @map("oportunidad_id") @db.Uuid
+  titulo        String    @db.VarChar(180)
+  /// llamar | whatsapp | email | reunion | tarea
+  tipo          String    @default("tarea") @db.VarChar(20)
+  venceEn       DateTime? @map("vence_en") @db.Date
+  completada    Boolean   @default(false)
+  completadaEn  DateTime? @map("completada_en")
+  asignadoId    String?   @map("asignado_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  empresa     Empresa     @relation(fields: [empresaId], references: [id])
+  oportunidad Oportunidad @relation(fields: [oportunidadId], references: [id], onDelete: Cascade)
+  asignado    Usuario?    @relation("OportunidadTareaAsignado", fields: [asignadoId], references: [id])
+
+  @@index([empresaId, completada, venceEn])
+  @@index([oportunidadId])
+  @@map("oportunidades_tareas")
 }
 
 
