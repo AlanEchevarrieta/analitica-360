@@ -34,6 +34,13 @@ const envSchema = z.object({
   ARCHIVOS_PRIVADOS_DIR: z.string().optional(),
   /** URL pública de esa carpeta (por defecto http://localhost:PORT/archivos). */
   ARCHIVOS_URL_PUBLICA: z.string().optional(),
+  /** Almacenamiento S3 / MinIO para archivos públicos (opcional; sin esto usa ARCHIVOS_DIR local). */
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().min(1).optional(),
+  S3_BUCKET_PRIVADOS: z.string().min(1).optional(),
+  S3_ACCESS_KEY: z.string().min(1).optional(),
+  S3_SECRET_KEY: z.string().min(1).optional(),
   /** Dominio de las tiendas: <subdominio>.<este dominio>. */
   TIENDA_DOMINIO_BASE: z.string().default('analitica360.app'),
   AVISOS_EMAIL_DESDE: z.string().default('Analítica 360 <onboarding@resend.dev>'),
