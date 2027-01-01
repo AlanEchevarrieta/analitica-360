@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOrganization } from "@clerk/nextjs";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -86,7 +86,7 @@ export function CuentaCorrienteVista() {
                       <TableCell className="text-right">
                         {wa && (
                           <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Recordarle a ${d.nombre} por WhatsApp`}>
-                            <MessageCircle aria-hidden /> <span className="hidden sm:inline">Recordar</span>
+                            <WhatsAppIcon /> <span className="hidden sm:inline">Recordar</span>
                           </a>
                         )}
                       </TableCell>

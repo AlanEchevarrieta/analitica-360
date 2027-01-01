@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarClock, Check, MessageCircle, Wallet } from "lucide-react";
+import { CalendarClock, Check, Wallet } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatoPesos } from "@/lib/formato";
@@ -92,7 +93,7 @@ export function TurnoPanel({ turno, onCerrar }: { turno: Turno; onCerrar: () => 
                 </Button>
               ))}
               <Button variant="outline" onClick={recordar} disabled={recordatorio.isPending}>
-                <MessageCircle aria-hidden /> Recordarle por WhatsApp
+                <WhatsAppIcon /> Recordarle por WhatsApp
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 {turno.estado === "reservado" && (

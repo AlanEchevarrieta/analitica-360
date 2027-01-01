@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, CloudOff, Download, MessageCircle, Printer } from "lucide-react";
+import { CheckCircle2, CloudOff, Download, Printer } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -77,7 +78,7 @@ export function ModalTicketPostVenta({ ventaId, ticketOffline = null, onCerrar }
                 onClick={imprimir}
                 className="w-full justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
               >
-                <Printer className="size-4" /> Imprimir Ticket (80mm)
+                <Printer className="size-4" aria-hidden /> Imprimir Ticket (80mm)
               </Button>
 
               {/* WhatsApp */}
@@ -89,7 +90,7 @@ export function ModalTicketPostVenta({ ventaId, ticketOffline = null, onCerrar }
                   disabled={!ticket}
                   className="w-full justify-center gap-2 border-emerald-600/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                 >
-                  <MessageCircle className="size-4 text-emerald-600" /> Enviar por WhatsApp
+                  <WhatsAppIcon className="size-4 text-emerald-600" /> Enviar por WhatsApp
                 </Button>
 
                 {!ticket?.telefonoCliente && (

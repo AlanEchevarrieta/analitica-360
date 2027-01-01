@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { formatoARS } from "@/lib/utils";
-import { Check, Copy, MessageCircle, ArrowRight } from "lucide-react";
+import { Check, Copy, ArrowRight } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import Link from "next/link";
 import type { SitioConfig } from "@/lib/types";
 
@@ -128,7 +129,7 @@ export function PedidoConfirmadoView({ config }: { config: SitioConfig }) {
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center px-8 py-4 bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs uppercase tracking-[0.2em] transition-colors gap-3"
         >
-          <MessageCircle size={18} />
+          <WhatsAppIcon className="size-[18px]" />
           <span>Enviar Comprobante por WhatsApp</span>
         </a>
 

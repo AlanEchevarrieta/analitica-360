@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Mail, MessageCircle, Phone, PlusCircle, Tag, User } from "lucide-react";
+import { ArrowUpRight, Mail, Phone, PlusCircle, Tag, User } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { CargandoFilas, ErrorDatos } from "@/components/shared/estado-datos";
@@ -96,7 +97,7 @@ export function ClienteQuickViewSheet({
                       className: "gap-1.5 border-emerald-600/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30",
                     })}
                   >
-                    <MessageCircle className="size-3.5" aria-hidden />
+                    <WhatsAppIcon className="size-3.5" />
                     Escribir por WhatsApp
                   </a>
                 )}

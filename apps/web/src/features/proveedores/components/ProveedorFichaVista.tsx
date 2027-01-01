@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
@@ -31,7 +31,7 @@ export function ProveedorFichaVista({ id }: { id: string }) {
         <div className="ml-auto flex gap-2">
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <MessageCircle aria-hidden /> WhatsApp
+              <WhatsAppIcon /> WhatsApp
             </a>
           )}
           <Button size="sm" variant="outline" onClick={() => setEditando((x) => !x)}>

@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  BarChart2,
   Blocks,
   ChevronLeft,
   ChevronRight,
@@ -15,13 +14,14 @@ import {
   Globe,
   Hammer,
   KanbanSquare,
+  Layers,
   Lock,
   Mail,
   MapPin,
   Package,
   Palette,
+  Percent,
   Plug,
-  Receipt,
   Search,
   SearchCheck,
   ShoppingBag,
@@ -33,8 +33,8 @@ import {
   Truck,
   Users,
   X,
-  type LucideIcon,
 } from "lucide-react";
+import { ArcaIcon, MercadoPagoIcon } from "@/components/icons";
 import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -67,9 +67,11 @@ import { PlantillasProyectoConfig } from "@/features/proyectos/PlantillasProyect
 import { MejorarPlan } from "@/components/shared/mejorar-plan";
 import { usePlan } from "@/hooks/use-plan";
 
+type IconoConfig = ComponentType<SVGProps<SVGSVGElement>>;
+
 interface Opcion {
   clave: string;
-  icono: LucideIcon;
+  icono: IconoConfig;
   titulo: string;
   subtitulo: string;
   keywords?: string;
@@ -92,7 +94,7 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
     titulo: "Ventas y cobros",
     opciones: [
       { clave: "medios", icono: CreditCard, titulo: "Medios de pago", subtitulo: "Cómo aceptás pagos", keywords: "efectivo transferencia tarjeta qr", panel: (c) => <MediosConfig config={c} /> },
-      { clave: "cuotas", icono: BarChart2, titulo: "Cuotas y tasas", subtitulo: "Intereses por cantidad de cuotas", keywords: "financiacion tarjeta interes", panel: (c) => <CuotasConfig config={c} /> },
+      { clave: "cuotas", icono: Percent, titulo: "Cuotas y tasas", subtitulo: "Intereses por cantidad de cuotas", keywords: "financiacion tarjeta interes", panel: (c) => <CuotasConfig config={c} /> },
       { clave: "flujo", icono: SlidersHorizontal, titulo: "Flujo de ventas", subtitulo: "Qué se pide al cargar una venta", keywords: "cliente pos venta rapida", panel: (c) => <FlujoVentasConfig config={c} /> },
       { clave: "precios", icono: DollarSign, titulo: "Listas de precios", subtitulo: "Mayorista, revendedor: precios distintos por cliente", keywords: "descuento recargo redondeo", panel: () => <ListasPreciosConfig />, funcion: "listas_precios" },
     ],
@@ -102,7 +104,7 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
     opciones: [
       { clave: "inventario", icono: Package, titulo: "Inventario y pedidos", subtitulo: "Stock bajo, ubicación de venta y asignación de pedidos", keywords: "umbral alerta deposito", panel: (c) => <InventarioPedidosConfig config={c} /> },
       { clave: "categorias", icono: Tag, titulo: "Categorías", subtitulo: "Organizá tus productos", keywords: "rubro familias catalogo", panel: () => <CategoriasConfig /> },
-      { clave: "variantes", icono: Palette, titulo: "Variantes", subtitulo: "Color, talle, material y más", keywords: "atributos talles colores", panel: () => <AtributosConfig /> },
+      { clave: "variantes", icono: Layers, titulo: "Variantes", subtitulo: "Color, talle, material y más", keywords: "atributos talles colores", panel: () => <AtributosConfig /> },
       { clave: "ubicaciones", icono: MapPin, titulo: "Ubicaciones", subtitulo: "Depósitos, locales y stands", keywords: "sucursal stock deposito", panel: () => <UbicacionesConfig /> },
       { clave: "produccion", icono: Hammer, titulo: "Producción", subtitulo: "Valor de la hora de trabajo para el costo de fabricar", keywords: "mano de obra receta fabricacion", panel: (c) => <ProduccionConfig config={c} /> },
     ],
@@ -113,7 +115,7 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
       { clave: "tienda", icono: ShoppingBag, titulo: "Tienda online", subtitulo: "Tu catálogo en internet: marca, contacto y datos para cobrar", keywords: "ecommerce web catalogo", panel: () => <TiendaOnlineConfig />, funcion: "tienda" },
       { clave: "widget", icono: Plug, titulo: "Integrar en mi web", subtitulo: "Widget de turnos, compras y SDK para tu WordPress, Wix o SPA", keywords: "wordpress embed sdk iframe", panel: () => <WidgetWebConfig /> },
       { clave: "cupones", icono: Ticket, titulo: "Cupones de la tienda", subtitulo: "Códigos de descuento para el checkout", keywords: "promo descuento codigo", panel: () => <CuponesTiendaConfig />, funcion: "tienda" },
-      { clave: "mercadopago", icono: CreditCard, titulo: "Cobros con Mercado Pago", subtitulo: "Que tus clientes paguen la tienda con tarjeta o dinero en cuenta", keywords: "oauth mp checkout pago", panel: () => <MercadoPagoTiendaConfig />, funcion: "tienda" },
+      { clave: "mercadopago", icono: MercadoPagoIcon, titulo: "Cobros con Mercado Pago", subtitulo: "Que tus clientes paguen la tienda con tarjeta o dinero en cuenta", keywords: "oauth mp checkout pago", panel: () => <MercadoPagoTiendaConfig />, funcion: "tienda" },
       { clave: "envios", icono: Truck, titulo: "Envíos y correos", subtitulo: "Andreani, Correo Argentino y Zipnova: cotizar, etiquetas y tracking", keywords: "andreani correo argentino zipnova oca transporte logistica", panel: () => <EnviosConfig />, funcion: "pedidos" },
     ],
   },
@@ -126,7 +128,7 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
       { clave: "remitente", icono: Store, titulo: "Datos del remitente", subtitulo: "Quién figura en el remito y en los documentos", keywords: "direccion telefono empresa", panel: (c) => <RemitenteConfig config={c} /> },
       { clave: "documentos", icono: FileText, titulo: "Documentos", subtitulo: "Logo y textos del comprobante, el recibo y el presupuesto", keywords: "logo pdf remito presupuesto", panel: () => <DocumentosConfig /> },
       { clave: "fiscal", icono: Globe, titulo: "Configuración fiscal", subtitulo: "País, moneda, dólar e IVA", keywords: "monotributo iva moneda dolar", panel: (c) => <FiscalConfig config={c} /> },
-      { clave: "factura", icono: Receipt, titulo: "Factura electrónica", subtitulo: "Factura C de ARCA desde cada venta", keywords: "afip arca cae comprobante", panel: () => <FacturaElectronicaConfig /> },
+      { clave: "factura", icono: ArcaIcon, titulo: "Factura electrónica", subtitulo: "Factura C de ARCA desde cada venta", keywords: "afip arca cae comprobante", panel: () => <FacturaElectronicaConfig /> },
       { clave: "informes", icono: Mail, titulo: "Informes por email", subtitulo: "El resumen de la semana y del mes, en PDF, a tu email", keywords: "reporte semanal mensual pdf", panel: () => <InformesConfig /> },
       { clave: "apariencia", icono: Palette, titulo: "Apariencia", subtitulo: "Modo claro u oscuro y paleta de colores de la app", keywords: "tema oscuro claro colores paleta", panel: () => <AparienciaConfig /> },
     ],

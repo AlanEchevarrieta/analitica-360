@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { DocumentoAcciones } from "@/features/documentos/DocumentoAcciones";
-import { Check, MessageCircle, Printer, XCircle } from "lucide-react";
+import { Check, Printer, XCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -162,7 +163,7 @@ export function PedidoFichaVista({ id }: { id: string }) {
               <div className="flex flex-wrap gap-2">
                 {wa && (
                   <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    <MessageCircle aria-hidden /> Avisar por WhatsApp
+                    <WhatsAppIcon /> Avisar por WhatsApp
                   </a>
                 )}
                 <Link href={`/pedidos/${p.id}/remito`} className={buttonVariants({ variant: "outline", size: "sm" })}>

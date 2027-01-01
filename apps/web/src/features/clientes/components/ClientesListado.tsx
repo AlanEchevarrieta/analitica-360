@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -144,7 +144,7 @@ export function ClientesListado() {
                           aria-label={`Escribir por WhatsApp a ${c.nombre}`}
                           className="inline-flex size-7 items-center justify-center rounded-md text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
                         >
-                          <MessageCircle className="size-4" aria-hidden />
+                          <WhatsAppIcon className="size-4" />
                         </a>
                       )}
                     </TableCell>

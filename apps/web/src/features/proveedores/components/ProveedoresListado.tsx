@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -75,7 +75,7 @@ export function ProveedoresListado() {
                     <TableCell className="text-right">
                       {wa && (
                         <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label={`WhatsApp a ${p.nombre}`}>
-                          <MessageCircle aria-hidden />
+                          <WhatsAppIcon />
                         </a>
                       )}
                     </TableCell>

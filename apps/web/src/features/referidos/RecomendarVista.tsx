@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
-import { Check, Copy, Gift, MessageCircle } from "lucide-react";
+import { Check, Copy, Gift } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export function RecomendarVista() {
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className={cn(buttonVariants(), "bg-[#25d366] text-white hover:bg-[#1ebe5a]")}>
-              <MessageCircle aria-hidden /> Compartir por WhatsApp
+              <WhatsAppIcon /> Compartir por WhatsApp
             </a>
             <Button variant="outline" onClick={() => void copiar("link")}>
               {copiado === "link" ? <Check aria-hidden /> : <Copy aria-hidden />} {copiado === "link" ? "Link copiado" : "Copiar link de registro"}

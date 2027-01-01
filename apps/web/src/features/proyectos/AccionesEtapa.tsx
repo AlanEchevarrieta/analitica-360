@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -131,7 +131,7 @@ export function AccionesEtapa({
               rel="noopener noreferrer"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium hover:bg-muted"
             >
-              <MessageCircle className="size-3.5 text-emerald-500" aria-hidden /> Pedir aprobación por WhatsApp
+              <WhatsAppIcon className="size-3.5 text-emerald-500" /> Pedir aprobación por WhatsApp
             </a>
           </>
         )}

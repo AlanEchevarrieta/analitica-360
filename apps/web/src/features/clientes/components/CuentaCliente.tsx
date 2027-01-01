@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@clerk/nextjs";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,7 +71,7 @@ export function CuentaCliente({ clienteId }: { clienteId: string }) {
         </div>
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}>
-            <MessageCircle aria-hidden /> Recordarle por WhatsApp
+            <WhatsAppIcon /> Recordarle por WhatsApp
           </a>
         )}
       </CardHeader>

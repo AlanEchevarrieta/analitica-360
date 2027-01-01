@@ -10,6 +10,8 @@ const ASSETS_PUBLICOS = new Set([
   "/favicon.svg",
   "/icon-192.png",
   "/icon-512.png",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
   "/apple-touch-icon.png",
 ]);
 const RUTAS_EXCLUIDAS = ["/api/", "/sign-in", "/sign-up", "/admin", "/ticket/", "/bienvenida", "/elegir-empresa", "/aprobar"];

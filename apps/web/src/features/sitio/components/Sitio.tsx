@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Building2, Check, ClipboardList, DatabaseBackup, Factory, FileSpreadsheet, History, KeyRound, Lock, Megaphone, MessageCircle, ShieldCheck, Smartphone, Tags, UserCog, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, Check, ClipboardList, DatabaseBackup, Factory, FileSpreadsheet, History, KeyRound, Lock, Megaphone, ShieldCheck, Smartphone, Tags, UserCog, Users } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { PRECIO_MENSUAL } from "@/features/planes/planes";
 import { APP_DESCARGA, DESTACADAS, DIAS_PRUEBA, EXTRAS, linkWhatsApp, PASOS, PREGUNTAS, SEGURIDAD, UCIM, WHATSAPP, type PreciosLista } from "../contenido";
@@ -78,13 +79,13 @@ export function Sitio({ precios }: { precios?: PreciosLista }) {
                   Probar {DIAS_PRUEBA} días gratis <ArrowRight className="size-4" />
                 </Link>
                 <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-800 hover:bg-slate-50">
-                  <MessageCircle className="size-4 text-emerald-600" /> Hablar por WhatsApp
+                  <WhatsAppIcon className="size-4 text-emerald-600" /> Hablar por WhatsApp
                 </a>
               </div>
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
                 {["Sin tarjeta", "Sin instalar nada", "Hecho en Mendoza"].map((x) => (
                   <li key={x} className="flex items-center gap-1.5">
-                    <Check className="size-4 text-emerald-600" /> {x}
+                    <Check className="size-4 text-emerald-600" aria-hidden /> {x}
                   </li>
                 ))}
               </ul>
@@ -102,12 +103,12 @@ export function Sitio({ precios }: { precios?: PreciosLista }) {
             {[
               [Building2, "Alianza con la UCIM", "Beneficios para los socios de la Unión Comercial e Industrial de Mendoza."],
               [ShieldCheck, "Tus datos, protegidos", "Copias diarias, conexión cifrada y bitácora de cada cambio."],
-              [MessageCircle, "Soporte cercano", "Gente de verdad que te responde por WhatsApp."],
+              [WhatsAppIcon, "Soporte cercano", "Gente de verdad que te responde por WhatsApp."],
             ].map(([Icono, t, d]) => {
               const I = Icono as typeof Check;
               return (
                 <div key={t as string} className="flex flex-col items-center gap-1.5">
-                  <I className="size-6 text-indigo-600" />
+                  <I className="size-6 text-indigo-600" aria-hidden />
                   <p className="font-semibold text-slate-900">{t as string}</p>
                   <p className="text-sm text-slate-500">{d as string}</p>
                 </div>
@@ -297,7 +298,7 @@ export function Sitio({ precios }: { precios?: PreciosLista }) {
                 Crear mi cuenta gratis <ArrowRight className="size-4" />
               </Link>
               <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3.5 font-semibold text-slate-800 hover:bg-slate-50">
-                <MessageCircle className="size-4 text-emerald-600" /> Prefiero que me llamen
+                <WhatsAppIcon className="size-4 text-emerald-600" /> Prefiero que me llamen
               </a>
             </div>
           </div>

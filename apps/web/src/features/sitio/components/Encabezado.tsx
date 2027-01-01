@@ -37,7 +37,7 @@ export function Encabezado() {
           </Link>
         </div>
         <button type="button" className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden" aria-label={abierto ? "Cerrar menú" : "Abrir menú"} aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
-          {abierto ? <X className="size-5" /> : <Menu className="size-5" />}
+          {abierto ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
         </button>
       </div>
       {abierto && (

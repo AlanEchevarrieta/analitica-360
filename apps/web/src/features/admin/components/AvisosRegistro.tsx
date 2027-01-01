@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatoFechaHora } from "@/lib/formato";
 import { ACTIVIDADES, nombreRubro } from "@/lib/rubros";
@@ -58,7 +58,7 @@ export function AvisosRegistro() {
               </div>
               {wa && (
                 <a href={wa} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
-                  <MessageCircle aria-hidden /> WhatsApp
+                  <WhatsAppIcon /> WhatsApp
                 </a>
               )}
             </li>

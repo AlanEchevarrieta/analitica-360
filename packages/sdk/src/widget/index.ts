@@ -108,8 +108,9 @@ export class Analitica360Widget {
     const launcher = document.createElement('button');
     launcher.className = `a360-launcher-btn ${this.options.position === 'bottom-left' ? 'bottom-left' : ''}`;
     launcher.innerHTML = `
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
       </svg>
       <span>${this.options.buttonText}</span>
     `;
@@ -176,7 +177,11 @@ export class Analitica360Widget {
     this.modal.innerHTML = `
       <div class="a360-header">
         <h3 class="a360-header-title">Reservas no disponibles</h3>
-        <button class="a360-header-close" onclick="document.querySelector('.a360-overlay').classList.remove('a360-open')">✕</button>
+        <button class="a360-header-close" aria-label="Cerrar" onclick="document.querySelector('.a360-overlay').classList.remove('a360-open')">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="a360-body" style="text-align: center; padding: 30px;">
         <p style="color: var(--a360-text-muted);">En este momento el negocio no tiene habilitadas las reservas online.</p>
@@ -190,7 +195,11 @@ export class Analitica360Widget {
     this.modal.innerHTML = `
       <div class="a360-header">
         <h3 class="a360-header-title">Aviso</h3>
-        <button class="a360-header-close" onclick="document.querySelector('.a360-overlay').classList.remove('a360-open')">✕</button>
+        <button class="a360-header-close" aria-label="Cerrar" onclick="document.querySelector('.a360-overlay').classList.remove('a360-open')">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="a360-body" style="text-align: center; padding: 30px;">
         <p style="color: #ef4444; font-weight: 500;">${msg}</p>
@@ -223,12 +232,17 @@ export class Analitica360Widget {
     this.modal.innerHTML = `
       <div class="a360-header">
         <h3 class="a360-header-title">
-          <svg style="width: 20px; height: 20px; color: var(--a360-primary);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <svg style="width: 20px; height: 20px; color: var(--a360-primary);" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
           ${this.options.title}
         </h3>
-        <button class="a360-header-close" id="a360-close-btn">✕</button>
+        <button class="a360-header-close" id="a360-close-btn" aria-label="Cerrar">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="a360-steps">
         <div class="a360-step-indicator ${this.currentStep >= 1 ? 'active' : ''}"></div>
@@ -267,7 +281,13 @@ export class Analitica360Widget {
           <div class="a360-card-item ${this.selectedServicio?.id === s.id ? 'selected' : ''}" data-servicio-id="${s.id}">
             <div class="a360-card-info">
               <h4>${s.nombre}</h4>
-              <p>⏱️ ${s.duracionMin} minutos</p>
+              <p style="display: inline-flex; align-items: center; gap: 5px;">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                ${s.duracionMin} minutos
+              </p>
             </div>
             ${s.precio ? `<span class="a360-card-price">$ ${s.precio.toLocaleString('es-AR')}</span>` : ''}
           </div>
@@ -361,12 +381,16 @@ export class Analitica360Widget {
     this.modal.innerHTML = `
       <div class="a360-header">
         <h3 class="a360-header-title">¡Turno Confirmado!</h3>
-        <button class="a360-header-close" id="a360-close-btn">✕</button>
+        <button class="a360-header-close" id="a360-close-btn" aria-label="Cerrar">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
       <div class="a360-body a360-success-box">
         <div class="a360-success-icon">
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
           </svg>
         </div>
         <h3 style="margin: 0 0 8px 0; font-size: 20px;">¡Te esperamos!</h3>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
-import { FileText, Mail, MessageCircle } from "lucide-react";
+import { FileText, Mail } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,7 +84,7 @@ export function FacturaVenta({ ventaId, anulada, telefono }: { ventaId: string; 
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <MessageCircle className="size-4" /> Avisar por WhatsApp
+                  <WhatsAppIcon className="size-4" /> Avisar por WhatsApp
                 </a>
               )}
               {esDueno && !nota && (

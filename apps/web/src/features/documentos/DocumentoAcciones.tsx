@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Download, Mail, MessageCircle, Share2 } from "lucide-react";
+import { Download, Mail, Share2 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,14 +94,14 @@ export function DocumentoAcciones({ tipo, id, nombre, emailCliente, conEmail = t
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={bajando} onClick={() => void ver()}>
-          <Download className="size-4" /> {bajando ? "Generando…" : "Ver PDF"}
+          <Download className="size-4" aria-hidden /> {bajando ? "Generando…" : "Ver PDF"}
         </Button>
         <Button size="sm" variant="outline" disabled={link.isPending} onClick={whatsapp}>
-          <MessageCircle className="size-4" /> WhatsApp
+          <WhatsAppIcon className="size-4" /> WhatsApp
         </Button>
         {compartible && (
           <Button size="sm" variant="outline" disabled={bajando} onClick={() => void compartir()}>
-            <Share2 className="size-4" /> Compartir PDF
+            <Share2 className="size-4" aria-hidden /> Compartir PDF
           </Button>
         )}
       </div>

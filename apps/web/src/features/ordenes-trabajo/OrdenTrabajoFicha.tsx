@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@clerk/nextjs";
-import { ArrowLeft, Check, MessageCircle } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,7 +56,7 @@ function Acciones({ o, onEditar, onEntregar }: { o: Ficha; onEditar: () => void;
       {o.estado === "listo" && <Button onClick={onEntregar}>Entregar y cobrar</Button>}
       {tel && (
         <a href={`https://wa.me/${tel}?text=${encodeURIComponent(mensajeEtapa(o, organization?.name ?? ""))}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
-          <MessageCircle aria-hidden /> Avisar por WhatsApp
+          <WhatsAppIcon /> Avisar por WhatsApp
         </a>
       )}
       {abierta && (

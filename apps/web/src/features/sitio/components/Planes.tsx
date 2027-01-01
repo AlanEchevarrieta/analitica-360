@@ -86,7 +86,7 @@ export function Planes({ precios = PRECIO_MENSUAL }: { precios?: PreciosLista })
             >
               {destacado && (
                 <span className="absolute -top-3.5 left-7 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 px-3 py-1 text-xs font-semibold text-white shadow">
-                  <Sparkles className="size-3.5" /> El más elegido
+                  <Sparkles className="size-3.5" aria-hidden /> El más elegido
                 </span>
               )}
               <h3 className="text-xl font-semibold">{PLANES[id].nombre}</h3>
@@ -128,7 +128,7 @@ export function Planes({ precios = PRECIO_MENSUAL }: { precios?: PreciosLista })
               <ul className={cn("mt-7 flex flex-col gap-3 border-t pt-6 text-sm", destacado ? "border-white/10 text-slate-200" : "border-slate-100 text-slate-600")}>
                 {DESTACADOS[id].map((d) => (
                   <li key={d} className="flex gap-2.5">
-                    <Check className={cn("mt-0.5 size-4 shrink-0", destacado ? "text-indigo-300" : "text-indigo-600")} />
+                    <Check className={cn("mt-0.5 size-4 shrink-0", destacado ? "text-indigo-300" : "text-indigo-600")} aria-hidden />
                     {d}
                   </li>
                 ))}

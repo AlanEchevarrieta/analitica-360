@@ -33,7 +33,7 @@
   <path
     d="M 43,51 L 60,18 C 60.5,17 61.5,17 62,18 L 79,51"
     stroke="url(#fav-apex)"
-    stroke-width="12.5"
+    stroke-width="12"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
@@ -42,7 +42,7 @@
   <path
     d="M 42,56 L 31,84"
     stroke="url(#fav-leg-left)"
-    stroke-width="12.5"
+    stroke-width="12"
     stroke-linecap="round"
   />
 
@@ -50,7 +50,7 @@
   <path
     d="M 78,56 L 89,84"
     stroke="url(#fav-leg-right)"
-    stroke-width="12.5"
+    stroke-width="12"
     stroke-linecap="round"
   />
 

@@ -1,7 +1,16 @@
+"use client";
+
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /** Logo oficial de Analítica 360: Isotipo 'A' con anillo orbital 360° en gradiente cian-azul */
 export function Logo({ className, conNombre = true }: { className?: string; conNombre?: boolean }) {
+  const uid = useId();
+  const idRing = `${uid}-ring`;
+  const idApex = `${uid}-apex`;
+  const idLegLeft = `${uid}-leg-left`;
+  const idLegRight = `${uid}-leg-right`;
+
   return (
     <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight select-none", className)}>
       <svg
@@ -12,21 +21,21 @@ export function Logo({ className, conNombre = true }: { className?: string; conN
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="a360-ring" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={idRing} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#00e5c9" />
             <stop offset="60%" stopColor="#00d2b4" />
             <stop offset="85%" stopColor="#0ea5e9" />
             <stop offset="100%" stopColor="#2563eb" />
           </linearGradient>
-          <linearGradient id="a360-apex" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idApex} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#00e5c9" />
             <stop offset="100%" stopColor="#00d2b4" />
           </linearGradient>
-          <linearGradient id="a360-leg-left" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id={idLegLeft} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#00e5c9" />
             <stop offset="100%" stopColor="#00b4d8" />
           </linearGradient>
-          <linearGradient id="a360-leg-right" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idLegRight} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#00d2b4" />
             <stop offset="60%" stopColor="#0ea5e9" />
             <stop offset="100%" stopColor="#2563eb" />
@@ -36,15 +45,15 @@ export function Logo({ className, conNombre = true }: { className?: string; conN
         {/* 1. Arco posterior del anillo 360 (pasa detrás del vértice de la 'A') */}
         <path
           d="M 20,54 A 42 14.5 0 0 1 100,54"
-          stroke="url(#a360-ring)"
-          strokeWidth="11.5"
+          stroke={`url(#${idRing})`}
+          strokeWidth="12"
           strokeLinecap="round"
         />
 
         {/* 2. Vértice superior de la 'A' */}
         <path
           d="M 43,51 L 60,18 C 60.5,17 61.5,17 62,18 L 79,51"
-          stroke="url(#a360-apex)"
+          stroke={`url(#${idApex})`}
           strokeWidth="12"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -53,7 +62,7 @@ export function Logo({ className, conNombre = true }: { className?: string; conN
         {/* 3. Pata izquierda de la 'A' */}
         <path
           d="M 42,56 L 31,84"
-          stroke="url(#a360-leg-left)"
+          stroke={`url(#${idLegLeft})`}
           strokeWidth="12"
           strokeLinecap="round"
         />
@@ -61,7 +70,7 @@ export function Logo({ className, conNombre = true }: { className?: string; conN
         {/* 4. Pata derecha de la 'A' */}
         <path
           d="M 78,56 L 89,84"
-          stroke="url(#a360-leg-right)"
+          stroke={`url(#${idLegRight})`}
           strokeWidth="12"
           strokeLinecap="round"
         />
@@ -69,8 +78,8 @@ export function Logo({ className, conNombre = true }: { className?: string; conN
         {/* 5. Arco frontal del anillo 360 (pasa por delante de las patas) */}
         <path
           d="M 20,54 A 42 14.5 0 0 0 100,54"
-          stroke="url(#a360-ring)"
-          strokeWidth="11.5"
+          stroke={`url(#${idRing})`}
+          strokeWidth="12"
           strokeLinecap="round"
         />
       </svg>

@@ -20,8 +20,6 @@ import {
   QrCode,
   RefreshCw,
   Repeat,
-  Rocket,
-  Send,
   Settings,
   Share2,
   ShieldCheck,
@@ -32,6 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MercadoPagoIcon, StripeIcon, UalaIcon, WhatsAppIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -562,7 +561,7 @@ export function CobrosVista() {
                           : "border-border hover:bg-muted"
                       )}
                     >
-                      <CreditCard className="size-4" aria-hidden />
+                      <MercadoPagoIcon className="size-4" aria-hidden />
                       Mercado Pago
                     </button>
 
@@ -576,7 +575,7 @@ export function CobrosVista() {
                           : "border-border hover:bg-muted"
                       )}
                     >
-                      <Rocket className="size-4" aria-hidden />
+                      <UalaIcon className="size-4" aria-hidden />
                       Ualá Bis
                     </button>
 
@@ -590,7 +589,7 @@ export function CobrosVista() {
                           : "border-border hover:bg-muted"
                       )}
                     >
-                      <Globe className="size-4" aria-hidden />
+                      <StripeIcon className="size-4" aria-hidden />
                       Stripe (USD/Intl)
                     </button>
                   </div>
@@ -724,7 +723,7 @@ export function CobrosVista() {
                       }
                       className="w-full gap-2 bg-[#25D366] text-white hover:bg-[#20ba59]"
                     >
-                      <Send className="size-4" /> Enviar por WhatsApp
+                      <WhatsAppIcon className="size-4" aria-hidden /> Enviar por WhatsApp
                     </Button>
 
                     <a
@@ -751,7 +750,7 @@ export function CobrosVista() {
             <CardHeader className="flex flex-row items-start justify-between">
               <div>
                 <CardTitle className="text-base text-sky-500 flex items-center gap-1.5">
-                  <CreditCard className="size-4" aria-hidden /> Mercado Pago
+                  <MercadoPagoIcon className="size-4" aria-hidden /> Mercado Pago
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
                   Cobros con tarjeta, dinero en cuenta y QR interoperable.
@@ -937,7 +936,7 @@ export function CobrosVista() {
             <CardHeader className="flex flex-row items-start justify-between">
               <div>
                 <CardTitle className="text-base text-rose-500 flex items-center gap-1.5">
-                  <Rocket className="size-4" aria-hidden /> Ualá Bis
+                  <UalaIcon className="size-4" aria-hidden /> Ualá Bis
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
                   Comisiones más bajas de Argentina (~3.5% + IVA) y acreditación al instante.
@@ -1035,7 +1034,7 @@ export function CobrosVista() {
             <CardHeader className="flex flex-row items-start justify-between">
               <div>
                 <CardTitle className="text-base text-indigo-500 flex items-center gap-1.5">
-                  <Globe className="size-4" aria-hidden /> Stripe (Internacional)
+                  <StripeIcon className="size-4" aria-hidden /> Stripe (Internacional)
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
                   Cobros internacionales con Visa, Mastercard, Amex, Apple Pay y Google Pay.

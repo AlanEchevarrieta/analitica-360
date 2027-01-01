@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Loader2, MessageCircle, Undo2, Wallet } from "lucide-react";
+import { Check, Loader2, Undo2, Wallet } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -157,7 +158,7 @@ function Contenido({ a }: { a: Ficha }) {
               </Button>
             )}
             <Button variant="outline" onClick={avisar} disabled={mensaje.isPending}>
-              <MessageCircle aria-hidden /> Avisarle por WhatsApp
+              <WhatsAppIcon /> Avisarle por WhatsApp
             </Button>
           </>
         )}

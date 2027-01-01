@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, ClipboardCheck, MessageCircle, Printer, Truck } from "lucide-react";
+import { ArrowUpRight, Check, CheckCircle2, ClipboardCheck, Printer, Truck } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -96,7 +97,7 @@ export function PedidoQuickViewSheet({
                     <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2 text-xs">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium leading-snug">
-                          {item.preparado && "✓ "}
+                          {item.preparado && <Check className="mr-1 inline size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />}
                           {etiquetaItem(item)}
                         </p>
                         <p className="text-muted-foreground tabular-nums">
@@ -203,7 +204,7 @@ export function PedidoQuickViewSheet({
                       className: "gap-1.5 border-emerald-600/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30",
                     })}
                   >
-                    <MessageCircle className="size-3.5" aria-hidden />
+                    <WhatsAppIcon className="size-3.5" />
                     WhatsApp
                   </a>
                 )}

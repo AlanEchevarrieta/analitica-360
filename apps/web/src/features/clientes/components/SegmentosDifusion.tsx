@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Cake, MessageCircle, Moon, Star, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Cake, Moon, Star, type LucideIcon } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,7 +82,7 @@ export function SegmentosDifusion() {
                     </span>
                     {link ? (
                       <a href={link} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}>
-                        <MessageCircle aria-hidden /> Enviar
+                        <WhatsAppIcon /> Enviar
                       </a>
                     ) : (
                       <span className="text-xs text-muted-foreground">Sin teléfono</span>
