@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { AlertTriangle, ArrowRight, Cake, CalendarDays, ClipboardList, Landmark, Plus, ShoppingCart, Sparkles, TrendingDown, TrendingUp, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, Cake, CalendarDays, ClipboardList, Landmark, PackageX, Plus, ShoppingCart, Sparkles, TrendingDown, TrendingUp, Truck, Wallet } from "lucide-react";
 import { calcularModulosEfectivos } from "@analitica360/shared-types";
 import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
 import { useAcceso } from "@/hooks/use-acceso";
@@ -131,7 +131,11 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
       modulosEfectivos.agenda !== false &&
       actividades.includes("servicios"),
   );
-  const hayPendientes = verVentasDeuda || verPedidosPend || verTurnosHoy;
+  const sinStockCount = data.alertasStock.filter((s) => s.stock <= 0).length;
+  const verSinStock = sinStockCount > 0 && puede("inventario");
+  const puedeOrdenCompra = puede("compras") && modulosEfectivos.compras !== false;
+  const hrefReponer = puedeOrdenCompra ? "/compras/ordenes/nueva" : puede("compras") ? "/compras/nueva" : "/inventario";
+  const hayPendientes = verVentasDeuda || verPedidosPend || verTurnosHoy || verSinStock;
 
   return (
     <div className="flex flex-col gap-4">
@@ -197,6 +201,17 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
               <CalendarDays className="size-3.5" aria-hidden />
               <span>
                 {pend.turnosHoySinCobrar} {pend.turnosHoySinCobrar === 1 ? "turno hoy sin cobrar" : "turnos hoy sin cobrar"}
+              </span>
+            </Link>
+          )}
+          {verSinStock && (
+            <Link
+              href={hrefReponer}
+              className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <PackageX className="size-3.5" aria-hidden />
+              <span>
+                {sinStockCount} {sinStockCount === 1 ? "producto sin stock" : "productos sin stock"}
               </span>
             </Link>
           )}
@@ -281,12 +296,23 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-4 text-amber-500" aria-hidden />
-              Stock bajo
-            </CardTitle>
-            <CardDescription>Productos activos en el umbral de alerta o por debajo</CardDescription>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="size-4 text-amber-500" aria-hidden />
+                Stock bajo
+              </CardTitle>
+              <CardDescription>Productos activos en el umbral de alerta o por debajo</CardDescription>
+            </div>
+            {data.alertasStock.length > 0 && puede("compras") && (
+              <Link
+                href={hrefReponer}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 text-xs")}
+              >
+                <ShoppingCart className="size-3.5" aria-hidden />
+                <span>{puedeOrdenCompra ? "Orden de compra" : "Cargar compra"}</span>
+              </Link>
+            )}
           </CardHeader>
           <CardContent>
             {data.alertasStock.length === 0 ? (
@@ -295,9 +321,9 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
               <>
               <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {data.alertasStock.slice(0, MAX_STOCK_BAJO).map((p) => (
-                  <li key={p.nombre}>
+                  <li key={p.productoId ?? p.nombre}>
                     <Link
-                      href="/inventario"
+                      href={p.productoId ? `/productos/${p.productoId}` : "/inventario"}
                       className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors hover:bg-muted/60"
                     >
                       <span className="truncate">{p.nombre}</span>

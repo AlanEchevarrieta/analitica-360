@@ -1,5 +1,6 @@
 // Espejo de DashboardInicio (apps/api modules/analytics/dashboard.repository.ts).
 export interface DashboardStockItem {
+  productoId?: string;
   nombre: string;
   stock: number;
 }

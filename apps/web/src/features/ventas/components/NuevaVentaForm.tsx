@@ -501,9 +501,20 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         const input = document.getElementById("pos-buscador-productos") as HTMLInputElement | null;
         input?.focus();
         input?.select();
-      } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !ventaParaTicket && !enviando && lineas.length > 0) {
+      } else if ((e.key === "F9" || ((e.metaKey || e.ctrlKey) && e.key === "Enter")) && !ventaParaTicket && !enviando && lineas.length > 0) {
         e.preventDefault();
         void registrar();
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "+" || e.key === "-") && lineas.length > 0 && !ventaParaTicket) {
+        const activo = document.activeElement as HTMLElement | null;
+        const tag = activo?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || activo?.isContentEditable) return;
+        const ultima = lineas[lineas.length - 1];
+        if (!ultima) return;
+        const delta = e.key === "+" ? 1 : -1;
+        const siguiente = ultima.cantidad + delta;
+        if (siguiente < 1) return;
+        e.preventDefault();
+        setCarrito((prev) => prev.map((l) => (l.clave === ultima.clave ? { ...l, cantidad: siguiente } : l)));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -516,7 +527,7 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
       <span>Registrar venta</span>
       {mostrarAtajo && (
         <kbd className="ml-1.5 hidden rounded border border-primary-foreground/30 bg-primary-foreground/15 px-1.5 py-0.5 font-mono text-[10px] font-normal lg:inline">
-          Ctrl+↵
+          F9 / Ctrl+↵
         </kbd>
       )}
     </Button>
@@ -618,7 +629,7 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
           <div className="flex items-center gap-2">
             <CardTitle>Productos</CardTitle>
             <span className="hidden text-[11px] text-muted-foreground lg:inline">
-              F2 buscar · Ctrl+↵ cobrar
+              F2 buscar · +/- cant. · F9 / Ctrl+↵ cobrar
             </span>
           </div>
           {!desdePresupuesto && !desdeTurno && lineas.length > 0 && (

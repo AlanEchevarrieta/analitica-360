@@ -151,6 +151,7 @@ export function ConfiguracionVista() {
   const router = useRouter();
   const s = useSearchParams().get("s");
   const [filtro, setFiltro] = useState("");
+  const [soloPendientes, setSoloPendientes] = useState(false);
   const pedida = OPCIONES.find((o) => o.clave === s);
   const actual = pedida ?? OPCIONES[0];
   const { data: config, isPending, isError, error, refetch } = useConfiguracion();
@@ -159,25 +160,39 @@ export function ConfiguracionVista() {
   const envios = useEnvios();
   const facturacion = useFacturacion();
 
-  const estadoIntegracion: Record<string, boolean | undefined> = {
-    medios: config ? config.mediosPago.length > 0 : undefined,
-    mercadopago: pasarelas.data ? pasarelas.data.pasarelas.some((p) => p.proveedor === "mercadopago" && p.conectado) : undefined,
-    envios: envios.data
-      ? Boolean(envios.data.proveedores?.andreani || envios.data.proveedores?.correoArgentino || envios.data.proveedores?.zipnova)
-      : undefined,
-    factura: facturacion.data ? Boolean(facturacion.data.config?.cuit) : undefined,
-  };
+  const estadoIntegracion = useMemo<Record<string, boolean | undefined>>(
+    () => ({
+      medios: config ? config.mediosPago.length > 0 : undefined,
+      mercadopago: pasarelas.data ? pasarelas.data.pasarelas.some((p) => p.proveedor === "mercadopago" && p.conectado) : undefined,
+      envios: envios.data
+        ? Boolean(envios.data.proveedores?.andreani || envios.data.proveedores?.correoArgentino || envios.data.proveedores?.zipnova)
+        : undefined,
+      factura: facturacion.data ? Boolean(facturacion.data.config?.cuit) : undefined,
+    }),
+    [config, pasarelas.data, envios.data, facturacion.data],
+  );
+
+  const integracionesVisibles = OPCIONES.filter((o) => {
+    const bloqueado = Boolean(o.funcion && plan.listo && !plan.incluye(o.funcion));
+    return !bloqueado && estadoIntegracion[o.clave] !== undefined;
+  });
+  const integracionesListas = integracionesVisibles.filter((o) => estadoIntegracion[o.clave] === true).length;
+  const integracionesPendientes = integracionesVisibles.length - integracionesListas;
 
   const gruposFiltrados = useMemo(() => {
     const q = filtro.trim().toLowerCase();
-    if (!q) return GRUPOS;
     return GRUPOS.map((g) => ({
       ...g,
-      opciones: g.opciones.filter((o) =>
-        `${g.titulo} ${o.titulo} ${o.subtitulo} ${o.keywords ?? ""}`.toLowerCase().includes(q),
-      ),
+      opciones: g.opciones.filter((o) => {
+        if (soloPendientes) {
+          const bloqueado = Boolean(o.funcion && plan.listo && !plan.incluye(o.funcion));
+          if (bloqueado || estadoIntegracion[o.clave] !== false) return false;
+        }
+        if (!q) return true;
+        return `${g.titulo} ${o.titulo} ${o.subtitulo} ${o.keywords ?? ""}`.toLowerCase().includes(q);
+      }),
     })).filter((g) => g.opciones.length > 0);
-  }, [filtro]);
+  }, [filtro, soloPendientes, plan, estadoIntegracion]);
 
   if (isPending) return <CargandoFilas filas={8} />;
   if (isError) return <ErrorDatos error={error} onReintentar={() => refetch()} />;
@@ -209,6 +224,29 @@ export function ConfiguracionVista() {
             </button>
           )}
         </div>
+
+        {integracionesVisibles.length > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card/60 px-2.5 py-1.5 text-xs">
+            <span className="text-muted-foreground tabular-nums">
+              Esenciales: <strong className="font-medium text-foreground">{integracionesListas}/{integracionesVisibles.length}</strong>
+            </span>
+            {integracionesPendientes > 0 && (
+              <button
+                type="button"
+                aria-pressed={soloPendientes}
+                onClick={() => setSoloPendientes((v) => !v)}
+                className={cn(
+                  "cursor-pointer rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                  soloPendientes
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                Pendientes ({integracionesPendientes})
+              </button>
+            )}
+          </div>
+        )}
 
         {gruposFiltrados.length === 0 ? (
           <div className="rounded-xl border border-dashed bg-card/50 p-4">

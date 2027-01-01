@@ -111,8 +111,9 @@ export class PrismaDashboardRepository implements DashboardRepository {
   }
 
   private async stockActivoPorProducto(empresaId: string): Promise<DashboardStockItem[]> {
-    const filas = await this.prisma.$queryRaw<{ nombre: string; stock: string }[]>(Prisma.sql`
+    const filas = await this.prisma.$queryRaw<{ id: string; nombre: string; stock: string }[]>(Prisma.sql`
       SELECT
+        p.id,
         p.nombre,
         COALESCE((
           SELECT SUM(m.cantidad * m.signo) FROM movimientos_inventario m
@@ -121,7 +122,7 @@ export class PrismaDashboardRepository implements DashboardRepository {
       FROM productos p
       WHERE p.empresa_id = ${empresaId}::uuid AND p.deleted_at IS NULL AND p.activo = true AND NOT p.es_servicio
     `);
-    return filas.map((f) => ({ nombre: f.nombre, stock: Number(f.stock) }));
+    return filas.map((f) => ({ productoId: f.id, nombre: f.nombre, stock: Number(f.stock) }));
   }
 
   private async umbralStockBajo(empresaId: string): Promise<number> {

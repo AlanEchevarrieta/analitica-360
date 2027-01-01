@@ -17,6 +17,7 @@ export interface DashboardTopProducto {
 }
 
 export interface DashboardStockItem {
+  productoId?: string;
   nombre: string;
   stock: number;
 }

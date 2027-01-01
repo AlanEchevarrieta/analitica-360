@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Camera, Layers, Loader2, Search } from "lucide-react";
+import { Camera, Layers, Loader2, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,51 @@ import { NuevaVarianteInline } from "./NuevaVarianteInline";
 
 const MAX_RESULTADOS = 8;
 const MAS_VENDIDOS = 8;
+const CLAVE_FIJADOS_PREFIX = "a360-pos-fijados:";
+const SIN_FIJADOS: string[] = [];
+const oyentesFijados = new Set<() => void>();
+let cacheFijados: { clave: string; raw: string | null; valor: string[] } = { clave: "", raw: null, valor: SIN_FIJADOS };
+
+function leerFijados(orgId: string | null | undefined): string[] {
+  if (!orgId) return SIN_FIJADOS;
+  const clave = `${CLAVE_FIJADOS_PREFIX}${orgId}`;
+  try {
+    const raw = localStorage.getItem(clave);
+    if (cacheFijados.clave !== clave || cacheFijados.raw !== raw) {
+      const parsed = raw ? (JSON.parse(raw) as unknown) : SIN_FIJADOS;
+      cacheFijados = {
+        clave,
+        raw,
+        valor: Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : SIN_FIJADOS,
+      };
+    }
+    return cacheFijados.valor;
+  } catch {
+    return SIN_FIJADOS;
+  }
+}
+
+function alternarFijado(orgId: string | null | undefined, productoId: string) {
+  if (!orgId) return;
+  const clave = `${CLAVE_FIJADOS_PREFIX}${orgId}`;
+  const actuales = leerFijados(orgId);
+  const existe = actuales.includes(productoId);
+  const siguientes = existe ? actuales.filter((id) => id !== productoId) : [productoId, ...actuales].slice(0, MAS_VENDIDOS);
+  try {
+    if (siguientes.length === 0) localStorage.removeItem(clave);
+    else localStorage.setItem(clave, JSON.stringify(siguientes));
+  } catch {
+    /* sin storage */
+  }
+  for (const fn of oyentesFijados) fn();
+}
+
+function suscribirFijados(fn: () => void) {
+  oyentesFijados.add(fn);
+  return () => {
+    oyentesFijados.delete(fn);
+  };
+}
 
 /**
  * Busca por nombre, código de barras o SKU (un lector de código escribe el
@@ -51,6 +96,12 @@ export function BuscadorProductos({
   // Opcional: la cámara solo se abre si alguien toca "Escanear".
   const [camara, setCamara] = useState(false);
   const { orgId } = useAuth();
+  const fijadosIds = useSyncExternalStore(
+    suscribirFijados,
+    () => leerFijados(tipo === "venta" ? orgId : null),
+    () => SIN_FIJADOS,
+  );
+  const fijadosSet = useMemo(() => new Set(fijadosIds), [fijadosIds]);
   const catalogo = useProductos({ pagina: 1, pageSize: 200, busqueda: "", estado: "activos", orden: "demanda", tipo });
   const [respaldoOffline, setRespaldoOffline] = useState<ProductoFila[]>([]);
   const variantesDe = useVariantes();
@@ -92,13 +143,18 @@ export function BuscadorProductos({
       .slice(0, MAX_RESULTADOS);
   }, [busqueda, itemsCatalogo]);
 
-  // El catálogo ya viene ordenado por demanda: los primeros son los más vendidos (o los de la categoría filtrada).
+  // El catálogo ya viene ordenado por demanda: fijados primero cuando no hay filtro activo.
   const masVendidos = useMemo(() => {
+    if (categoriaActiva === "__fijados__") {
+      return itemsCatalogo.filter((p) => fijadosSet.has(p.id)).slice(0, MAS_VENDIDOS);
+    }
     if (categoriaActiva) {
       return itemsCatalogo.filter((p) => p.categoriaNombre?.trim() === categoriaActiva).slice(0, MAS_VENDIDOS);
     }
-    return itemsCatalogo.filter((p) => p.vendidos > 0).slice(0, MAS_VENDIDOS);
-  }, [itemsCatalogo, categoriaActiva]);
+    const fijados = itemsCatalogo.filter((p) => fijadosSet.has(p.id));
+    const resto = itemsCatalogo.filter((p) => !fijadosSet.has(p.id) && p.vendidos > 0);
+    return [...fijados, ...resto].slice(0, MAS_VENDIDOS);
+  }, [itemsCatalogo, categoriaActiva, fijadosSet]);
 
   function agregar(producto: ProductoFila, variante: VarianteProducto | null) {
     onAgregar({
@@ -279,7 +335,7 @@ export function BuscadorProductos({
           </Button>
         )}
       </div>
-      {categorias.length >= 2 && (
+      {(categorias.length >= 2 || (tipo === "venta" && fijadosSet.size > 0)) && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar accesos rápidos por categoría">
           <button
             type="button"
@@ -295,6 +351,23 @@ export function BuscadorProductos({
           >
             Más vendidos
           </button>
+          {tipo === "venta" && fijadosSet.size > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoriaActiva === "__fijados__"}
+              onClick={() => setCategoriaActiva(categoriaActiva === "__fijados__" ? null : "__fijados__")}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                categoriaActiva === "__fijados__"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Star className="size-3 fill-current" aria-hidden />
+              <span>Fijados ({fijadosSet.size})</span>
+            </button>
+          )}
           {categorias.map((cat) => {
             const activa = categoriaActiva === cat;
             return (
@@ -322,8 +395,10 @@ export function BuscadorProductos({
           {masVendidos.map((p) => {
             const precio = precioDe(p, null);
             const esPresupuesto = p.esServicio && p.modoPrecio === "a_presupuestar";
+            const esFijado = tipo === "venta" && fijadosSet.has(p.id);
+            const mostrarEstrella = tipo === "venta" && Boolean(orgId);
             return (
-              <div key={p.id} className="flex min-w-0 items-stretch">
+              <div key={p.id} className="relative flex min-w-0 items-stretch">
                 <Button
                   type="button"
                   size="sm"
@@ -336,7 +411,7 @@ export function BuscadorProductos({
                   onClick={() => void elegir(p)}
                   title={`${p.vendidos} vendidos en 90 días · stock ${p.stock}`}
                 >
-                  <span className="flex w-full min-w-0 items-start justify-between gap-1 text-xs font-medium leading-tight">
+                  <span className={cn("flex w-full min-w-0 items-start justify-between gap-1 text-xs font-medium leading-tight", mostrarEstrella && "pr-5")}>
                     <span className="line-clamp-2 break-words">{p.nombre}</span>
                     {cargandoId === p.id && <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />}
                   </span>
@@ -347,6 +422,23 @@ export function BuscadorProductos({
                     {!p.esServicio && <span>{p.stock} u.</span>}
                   </span>
                 </Button>
+                {mostrarEstrella && (
+                  <button
+                    type="button"
+                    onClick={() => alternarFijado(orgId, p.id)}
+                    aria-label={esFijado ? `Quitar ${p.nombre} de fijados` : `Fijar ${p.nombre} en accesos rápidos`}
+                    aria-pressed={esFijado}
+                    title={esFijado ? "Quitar de fijados" : "Fijar primero"}
+                    className={cn(
+                      "absolute top-1.5 right-1.5 rounded p-0.5 transition-colors cursor-pointer",
+                      esFijado
+                        ? "text-amber-500 hover:text-amber-600"
+                        : "text-muted-foreground/50 hover:text-foreground",
+                    )}
+                  >
+                    <Star className={cn("size-3.5", esFijado && "fill-current")} aria-hidden />
+                  </button>
+                )}
                 {permitirNuevaVariante && !p.usaVariantes && (
                   <Button
                     type="button"

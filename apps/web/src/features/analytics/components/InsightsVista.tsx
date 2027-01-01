@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,12 +98,29 @@ export function InsightsVista() {
               )}
               {data.precios.length > 0 && (
                 <div className="rounded-md bg-muted/50 p-3 text-sm">
-                  <p className="mb-1 font-medium">Precios sugeridos</p>
-                  {data.precios.map((p) => (
-                    <p key={p.producto}>
-                      {p.producto}: {formatoMoneda(p.precioActual)} → <span className="font-medium">{formatoMoneda(p.precioSugerido)}</span> (≈ {formatoMoneda(p.extraMes)} más de ganancia por mes)
-                    </p>
-                  ))}
+                  <p className="mb-2 font-medium">Precios sugeridos</p>
+                  <ul className="flex flex-col gap-1.5">
+                    {data.precios.map((p) => {
+                      const match = data.elasticidades.find((e) => e.producto === p.producto);
+                      const href = match ? `/productos/${match.productoId}` : "/productos/precios";
+                      return (
+                        <li key={p.producto} className="flex flex-wrap items-center justify-between gap-2">
+                          <span>
+                            {p.producto}: {formatoMoneda(p.precioActual)} →{" "}
+                            <span className="font-medium">{formatoMoneda(p.precioSugerido)}</span> (≈{" "}
+                            {formatoMoneda(p.extraMes)} más de ganancia por mes)
+                          </span>
+                          <Link
+                            href={href}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                          >
+                            <span>Ajustar precio</span>
+                            <ArrowUpRight className="size-3" aria-hidden />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               )}
             </CardContent>
