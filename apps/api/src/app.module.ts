@@ -61,6 +61,7 @@ import { RadarPreciosModule } from './modules/radar-precios/radar-precios.module
 import { PasarelasModule } from './modules/pasarelas/pasarelas.module.js';
 import { CajasModule } from './modules/cajas/cajas.module.js';
 import { EventosModule } from './modules/eventos/eventos.module.js';
+import { AutomatizacionesModule } from './modules/automatizaciones/automatizaciones.module.js';
 
 @Module({
   imports: [
@@ -121,6 +122,7 @@ import { EventosModule } from './modules/eventos/eventos.module.js';
     PasarelasModule,
     CajasModule,
     EventosModule,
+    AutomatizacionesModule,
   ],
   controllers: [AppController],
   // Filtro global de Sentry (solo envía si SENTRY_DSN está configurado) + límite general de pedidos.

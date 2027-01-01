@@ -10,7 +10,12 @@ export type TipoEvento =
   | 'informe.enviar'
   | 'vencimiento.aviso'
   | 'objetivo.aviso'
-  | 'precio.aviso';
+  | 'precio.aviso'
+  | 'auto.turno_recordatorio'
+  | 'auto.presupuesto_seguimiento'
+  | 'auto.abono_vencimiento'
+  | 'auto.stock_minimo'
+  | 'auto.cliente_inactivo';
 
 export type EstadoEvento = 'pendiente' | 'procesando' | 'hecho' | 'fallo' | 'descartado';
 

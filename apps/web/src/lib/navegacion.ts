@@ -36,6 +36,7 @@ import {
   Users,
   Wallet,
   Wrench,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { ModuloClave } from "@/lib/rol";
@@ -293,6 +294,7 @@ export const SUBRUTAS_BUSCADOR: NavItem[] = [
   { href: "/configuracion?s=envios", label: "Envíos y correos (Andreani / Correo Argentino)", icon: Truck, modulo: "configuracion", funcion: "pedidos", keywords: ["andreani", "correo argentino", "zipnova", "logistica", "etiqueta"] },
   { href: "/configuracion?s=factura", label: "Factura electrónica ARCA", icon: Receipt, modulo: "configuracion", keywords: ["afip", "certificado", "cuit"] },
   { href: "/configuracion?s=equipo", label: "Equipo y permisos", icon: Users, modulo: "configuracion", keywords: ["roles", "colaboradores", "usuarios"] },
+  { href: "/configuracion?s=automatizaciones", label: "Automatizaciones y avisos", icon: Zap, modulo: "configuracion", keywords: ["recordatorios", "recetas", "turnos", "presupuestos", "stock"] },
   { href: "/configuracion?s=apariencia", label: "Apariencia y colores", icon: Settings, modulo: "configuracion", keywords: ["tema", "oscuro", "claro", "paleta"] },
   { href: "/admin", label: "Consola Superadmin · Resumen", icon: Shield, keywords: ["admin", "saas", "mrr", "consola"] },
   { href: "/admin/clientes", label: "Superadmin · Clientes", icon: Users, keywords: ["admin", "empresas", "cuentas"] },

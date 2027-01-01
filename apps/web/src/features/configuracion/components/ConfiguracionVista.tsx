@@ -2,6 +2,8 @@
 
 import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
+import { useQuery } from "@tanstack/react-query";
 import {
   Blocks,
   ChevronLeft,
@@ -33,8 +35,10 @@ import {
   Truck,
   Users,
   X,
+  Zap,
 } from "lucide-react";
 import { ArcaIcon, MercadoPagoIcon } from "@/components/icons";
+import { useApiFetch } from "@/hooks/use-api";
 import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-datos";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -62,6 +66,7 @@ import { MercadoPagoTiendaConfig } from "@/features/mercadopago-tienda/MercadoPa
 import { usePasarelasConfig } from "@/features/cobros/hooks/use-cobros";
 import { useFacturacion } from "@/features/facturacion/use-facturacion";
 import { WidgetWebConfig } from "./WidgetWebConfig";
+import { AutomatizacionesConfig } from "./AutomatizacionesConfig";
 import { BorrarCuentaConfig } from "./BorrarCuentaConfig";
 import { PlantillasProyectoConfig } from "@/features/proyectos/PlantillasProyectoConfig";
 import { MejorarPlan } from "@/components/shared/mejorar-plan";
@@ -130,6 +135,7 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
       { clave: "fiscal", icono: Globe, titulo: "Configuración fiscal", subtitulo: "País, moneda, dólar e IVA", keywords: "monotributo iva moneda dolar", panel: (c) => <FiscalConfig config={c} /> },
       { clave: "factura", icono: ArcaIcon, titulo: "Factura electrónica", subtitulo: "Factura C de ARCA desde cada venta", keywords: "afip arca cae comprobante", panel: () => <FacturaElectronicaConfig /> },
       { clave: "informes", icono: Mail, titulo: "Informes por email", subtitulo: "El resumen de la semana y del mes, en PDF, a tu email", keywords: "reporte semanal mensual pdf", panel: () => <InformesConfig /> },
+      { clave: "automatizaciones", icono: Zap, titulo: "Automatizaciones", subtitulo: "Recordatorios de turnos, presupuestos, abonos, stock y clientes", keywords: "avisos automaticos recetas email recordatorio", panel: () => <AutomatizacionesConfig /> },
       { clave: "apariencia", icono: Palette, titulo: "Apariencia", subtitulo: "Modo claro u oscuro y paleta de colores de la app", keywords: "tema oscuro claro colores paleta", panel: () => <AparienciaConfig /> },
     ],
   },
@@ -158,9 +164,16 @@ export function ConfiguracionVista() {
   const actual = pedida ?? OPCIONES[0];
   const { data: config, isPending, isError, error, refetch } = useConfiguracion();
   const plan = usePlan();
+  const api = useApiFetch();
+  const { orgId } = useAuth();
   const pasarelas = usePasarelasConfig();
   const envios = useEnvios();
   const facturacion = useFacturacion();
+  const automatizaciones = useQuery({
+    queryKey: ["automatizaciones", orgId],
+    queryFn: () => api<{ activa: boolean }[]>("/automatizaciones"),
+    enabled: Boolean(orgId),
+  });
 
   const estadoIntegracion = useMemo<Record<string, boolean | undefined>>(
     () => ({
@@ -170,8 +183,9 @@ export function ConfiguracionVista() {
         ? Boolean(envios.data.proveedores?.andreani || envios.data.proveedores?.correoArgentino || envios.data.proveedores?.zipnova)
         : undefined,
       factura: facturacion.data ? Boolean(facturacion.data.config?.cuit) : undefined,
+      automatizaciones: automatizaciones.data ? automatizaciones.data.some((a) => a.activa) : undefined,
     }),
-    [config, pasarelas.data, envios.data, facturacion.data],
+    [config, pasarelas.data, envios.data, facturacion.data, automatizaciones.data],
   );
 
   const integracionesVisibles = OPCIONES.filter((o) => {
