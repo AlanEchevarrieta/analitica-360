@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
-import { AlertTriangle, ArrowRight, Cake, CalendarDays, ClipboardList, Landmark, PackageX, Plus, ShoppingCart, Sparkles, TrendingDown, TrendingUp, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpen, Cake, CalendarDays, ClipboardList, Download, FileSpreadsheet, FolderOpen, Landmark, PackageX, Plus, Scale, ShoppingCart, Sparkles, TrendingDown, TrendingUp, Truck, Wallet } from "lucide-react";
 import { calcularModulosEfectivos } from "@analitica360/shared-types";
 import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
 import { useAcceso } from "@/hooks/use-acceso";
+import { useRol } from "@/hooks/use-rol";
 import { ACTIVIDADES_POR_DEFECTO } from "@/lib/rubros";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { buttonVariants } from "@/components/ui/button";
@@ -83,6 +84,7 @@ function Kpi({
 export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.ReactNode } = {}) {
   const { data, isPending, isError, error, refetch } = useDashboard();
   const { puede } = useAcceso();
+  const rol = useRol();
   const configData = useConfiguracion().data;
   const actividades = configData?.actividades ?? ACTIVIDADES_POR_DEFECTO;
   const modulosEfectivos =
@@ -141,32 +143,56 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
     <div className="flex flex-col gap-4">
       <AvisoMonotributo />
 
-      {/* Accesos rápidos operativos + acceso discreto a Copilot IA */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/ventas/nueva" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 shadow-xs")}>
-            <Plus className="size-3.5" aria-hidden /> Nueva venta
-          </Link>
-          <Link href="/pedidos/nuevo" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
-            <ClipboardList className="size-3.5" aria-hidden /> Nuevo pedido
-          </Link>
-          <Link href="/caja" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
-            <Landmark className="size-3.5" aria-hidden /> Caja
-          </Link>
-          <Link href="/compras/nueva" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden gap-1.5 sm:inline-flex")}>
-            <ShoppingCart className="size-3.5" aria-hidden /> Cargar compra
+      {/* Accesos rápidos operativos (o portal de estudio contable para contador) + Copilot IA */}
+      {rol === "contador" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Scale className="size-3.5 text-primary" aria-hidden />
+              <span>Modo Contador · solo lectura</span>
+            </span>
+            <Link href="/analytics/libro" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 text-xs")}>
+              <BookOpen className="size-3.5" aria-hidden /> Libro diario
+            </Link>
+            <Link href="/analytics/estados" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 text-xs")}>
+              <FileSpreadsheet className="size-3.5" aria-hidden /> Estados contables
+            </Link>
+            <Link href="/documentos" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 text-xs")}>
+              <FolderOpen className="size-3.5" aria-hidden /> Comprobantes
+            </Link>
+            <Link href="/configuracion?s=exportar" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 text-xs")}>
+              <Download className="size-3.5" aria-hidden /> Exportar
+            </Link>
+          </div>
+          <span className="text-[11px] text-muted-foreground">Cambiá de empresa desde el selector arriba a la derecha.</span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/ventas/nueva" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 shadow-xs")}>
+              <Plus className="size-3.5" aria-hidden /> Nueva venta
+            </Link>
+            <Link href="/pedidos/nuevo" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+              <ClipboardList className="size-3.5" aria-hidden /> Nuevo pedido
+            </Link>
+            <Link href="/caja" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+              <Landmark className="size-3.5" aria-hidden /> Caja
+            </Link>
+            <Link href="/compras/nueva" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden gap-1.5 sm:inline-flex")}>
+              <ShoppingCart className="size-3.5" aria-hidden /> Cargar compra
+            </Link>
+          </div>
+
+          <Link
+            href="/ia"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+          >
+            <Sparkles className="size-3.5 text-primary" aria-hidden />
+            <span>Analítica Copilot</span>
+            <ArrowRight className="size-3" aria-hidden />
           </Link>
         </div>
-
-        <Link
-          href="/ia"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-        >
-          <Sparkles className="size-3.5 text-primary" aria-hidden />
-          <span>Analítica Copilot</span>
-          <ArrowRight className="size-3" aria-hidden />
-        </Link>
-      </div>
+      )}
 
       {hayPendientes && pend && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2" aria-label="Pendientes de atención">

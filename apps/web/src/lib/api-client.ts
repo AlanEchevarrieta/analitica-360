@@ -66,6 +66,7 @@ export function esRutaPublica(pathname: string): boolean {
     pathname.startsWith("/sign-up") ||
     pathname.startsWith("/terminos") ||
     pathname.startsWith("/privacidad") ||
+    pathname.startsWith("/seguridad") ||
     pathname.startsWith("/ticket") ||
     pathname.startsWith("/guias") ||
     pathname.startsWith("/bienvenida") ||

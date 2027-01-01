@@ -20,6 +20,10 @@ export function PaginaLegal({ titulo, version, children }: { titulo: string; ver
         ·{" "}
         <Link href="/privacidad" className="underline">
           Política de privacidad
+        </Link>{" "}
+        ·{" "}
+        <Link href="/seguridad" className="underline">
+          Seguridad
         </Link>
       </p>
     </main>

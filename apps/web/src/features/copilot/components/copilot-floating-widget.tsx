@@ -136,7 +136,8 @@ export const CopilotFloatingWidget: React.FC = () => {
     pathname?.startsWith('/bienvenida') ||
     pathname?.startsWith('/elegir-empresa') ||
     pathname?.startsWith('/terminos') ||
-    pathname?.startsWith('/privacidad');
+    pathname?.startsWith('/privacidad') ||
+    pathname?.startsWith('/seguridad');
   if (esRutaExcluida) {
     return null;
   }

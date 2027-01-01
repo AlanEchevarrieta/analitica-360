@@ -315,6 +315,7 @@ export function Sitio({ precios }: { precios?: PreciosLista }) {
             <a href="#planes" className="hover:text-slate-900">Planes</a>
             <Link prefetch={false} href="/terminos" className="hover:text-slate-900">Términos y condiciones</Link>
             <Link prefetch={false} href="/privacidad" className="hover:text-slate-900">Privacidad</Link>
+            <Link prefetch={false} href="/seguridad" className="hover:text-slate-900">Seguridad</Link>
             {WHATSAPP && (
               <a href={linkWhatsApp()} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">
                 WhatsApp
