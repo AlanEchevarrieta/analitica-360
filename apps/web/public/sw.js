@@ -14,7 +14,7 @@ const ASSETS_PUBLICOS = new Set([
   "/icon-maskable-512.png",
   "/apple-touch-icon.png",
 ]);
-const RUTAS_EXCLUIDAS = ["/api/", "/sign-in", "/sign-up", "/admin", "/ticket/", "/bienvenida", "/elegir-empresa", "/aprobar"];
+const RUTAS_EXCLUIDAS = ["/api/", "/gw", "/sign-in", "/sign-up", "/admin", "/ticket/", "/bienvenida", "/elegir-empresa", "/aprobar"];
 
 self.addEventListener("install", () => {
   // No forzamos skipWaiting automático para no mezclar chunks de builds distintos en pestañas activas.

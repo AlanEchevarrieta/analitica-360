@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
+import { enviarSobreSilencioso } from "@/lib/api-client";
 
 /**
  * Registra qué pantallas se abren y qué botones se tocan (consola → Uso).
@@ -13,7 +14,6 @@ import { useAuth } from "@clerk/nextjs";
  */
 type Evento = { tipo: "vista" | "clic"; ruta: string; objetivo?: string; en: number };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const CADA_MS = 60_000;
 const CLICKEABLE = "a[href], button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=switch], [data-rastreo]";
 // Dentro de estas zonas el texto puede ser un dato (un cliente, un producto): se registra genérico.
@@ -64,19 +64,18 @@ export function RastreoUso() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!orgId || !API_URL) return;
+    if (!orgId) return;
     const enviar = async (alSalir = false) => {
       const eventos = cola.current.splice(0, 50);
       if (eventos.length === 0) return;
       try {
         const token = await tokenRef.current();
         if (!token) return;
-        await fetch(`${API_URL}/uso/eventos`, {
-          method: "POST",
-          keepalive: alSalir,
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ sesion: sesionId(), dispositivo: window.innerWidth < 768 ? "celular" : "escritorio", eventos }),
-        });
+        await enviarSobreSilencioso(
+          "/uso/eventos",
+          { sesion: sesionId(), dispositivo: window.innerWidth < 768 ? "celular" : "escritorio", eventos },
+          alSalir,
+        );
       } catch {
         // Si falla, se pierde: no vale la pena reintentar ni molestar.
       }

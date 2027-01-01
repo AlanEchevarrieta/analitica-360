@@ -106,11 +106,14 @@ function ObservadorSesion() {
     window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirarSesion);
     document.addEventListener("visibilitychange", alRecuperarFocoORed);
     window.addEventListener("online", alRecuperarFocoORed);
+    // Keep-alive preventivo cada 45s en pestañas abiertas (POS/caja) para mantener fresca la cookie de sesión de Clerk.
+    const keepAliveId = window.setInterval(alRecuperarFocoORed, 45_000);
 
     return () => {
       window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirarSesion);
       document.removeEventListener("visibilitychange", alRecuperarFocoORed);
       window.removeEventListener("online", alRecuperarFocoORed);
+      window.clearInterval(keepAliveId);
     };
   }, [isSignedIn, redirigirLogin]);
 

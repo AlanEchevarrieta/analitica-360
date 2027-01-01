@@ -67,7 +67,8 @@ const dominiosImagenes = Array.from(
 
 export default clerkMiddleware(
   async (auth, request) => {
-    if (isPublicRoute(request)) return;
+    // El BFF /gw resuelve la autenticación y devuelve 401 JSON propio (incluye cuentas pending en /bienvenida).
+    if (request.nextUrl.pathname === "/gw" || isPublicRoute(request)) return;
     // Cuenta nueva que todavía no creó su empresa: a la bienvenida, no al login.
     const { sessionStatus } = await auth({ treatPendingAsSignedOut: false });
     if (sessionStatus === "pending") return NextResponse.redirect(new URL("/bienvenida", request.url));
