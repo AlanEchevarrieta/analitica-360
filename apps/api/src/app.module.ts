@@ -26,6 +26,7 @@ import { DevolucionesModule } from './modules/devoluciones/devoluciones.module.j
 import { PedidosModule } from './modules/pedidos/pedidos.module.js';
 import { InformesModule } from './modules/informes/informes.module.js';
 import { CacheLecturasModule } from './common/cache/cache-lecturas.module.js';
+import { IdempotenciaModule } from './common/idempotencia/idempotencia.module.js';
 import { CotizacionesModule } from './modules/cotizaciones/cotizaciones.module.js';
 import { BajasModule } from './modules/bajas/bajas.module.js';
 import { VencimientosModule } from './modules/vencimientos/vencimientos.module.js';
@@ -105,6 +106,7 @@ import { EventosModule } from './modules/eventos/eventos.module.js';
     ConfiguracionModule,
     InformesModule,
     CacheLecturasModule,
+    IdempotenciaModule,
     CotizacionesModule,
     BajasModule,
     VencimientosModule,

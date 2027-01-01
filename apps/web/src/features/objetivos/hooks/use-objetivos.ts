@@ -60,14 +60,15 @@ export interface OpcionesObjetivo {
   productos: { id: string; nombre: string }[];
 }
 
-export function useObjetivos() {
+export function useObjetivos(habilitado = true) {
   const api = useApiFetch();
   const { orgId } = useAuth();
   const { disponible } = usePlan();
   return useQuery({
     queryKey: ["objetivos", orgId],
     queryFn: () => api<Objetivo[]>("/objetivos"),
-    enabled: Boolean(orgId) && disponible("objetivos"),
+    enabled: Boolean(orgId) && habilitado && disponible("objetivos"),
+    staleTime: 2 * 60_000,
   });
 }
 
@@ -98,7 +99,7 @@ export function useAccionesObjetivo() {
   return { guardar, borrar, fijarMeta };
 }
 
-export function useAvisosObjetivos() {
+export function useAvisosObjetivos(habilitado = true) {
   const api = useApiFetch();
   const { orgId } = useAuth();
   const { disponible } = usePlan();
@@ -106,7 +107,8 @@ export function useAvisosObjetivos() {
   const consulta = useQuery({
     queryKey: ["objetivos-avisos", orgId],
     queryFn: () => api<AvisoObjetivo[]>("/objetivos/avisos"),
-    enabled: Boolean(orgId) && disponible("objetivos"),
+    enabled: Boolean(orgId) && habilitado && disponible("objetivos"),
+    staleTime: 2 * 60_000,
   });
   const leido = useMutation({
     mutationFn: (id: string) => api(`/objetivos/avisos/${id}/leido`, { method: "POST" }),

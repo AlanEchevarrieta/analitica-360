@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
+import { toast } from "sonner";
 import { useApiFetch } from "@/hooks/use-api";
+import { ejecutarConOutbox } from "@/lib/offline-outbox";
 import type { VentaFila } from "../types";
 
 export interface VentaItemDetalle {
@@ -73,6 +75,7 @@ export function useDevoluciones() {
 /** Anular, cobrar saldo y devolver: todo refresca venta, listados, stock e indicadores. */
 export function useAccionesVenta(id: string) {
   const api = useApiFetch();
+  const { orgId } = useAuth();
   const queryClient = useQueryClient();
   const onSuccess = () => {
     for (const key of CLAVES_VENTA) void queryClient.invalidateQueries({ queryKey: [key] });
@@ -83,7 +86,21 @@ export function useAccionesVenta(id: string) {
   });
   const cobrarSaldo = useMutation({
     mutationFn: (c: { monto: number; formaPago: string; fecha: string }) =>
-      api(`/ventas/${id}/cobrar-saldo`, { method: "POST", body: JSON.stringify(c) }),
+      ejecutarConOutbox({
+        orgId,
+        tipo: "venta.cobrar_saldo",
+        etiqueta: `Cobro de saldo ($${c.monto})`,
+        ruta: `/ventas/${id}/cobrar-saldo`,
+        method: "POST",
+        body: c,
+        enviar: (key) =>
+          api(`/ventas/${id}/cobrar-saldo`, {
+            method: "POST",
+            headers: { "Idempotency-Key": key },
+            body: JSON.stringify(c),
+          }),
+        onEncolado: () => toast.warning("Sin conexión: cobro guardado en cola para sincronizar."),
+      }),
     onSuccess,
   });
   const devolver = useMutation({

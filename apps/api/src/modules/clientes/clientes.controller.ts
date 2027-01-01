@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Optional, Param, Patch, Post, Query } from '@nestjs/common';
 import type { EmpresaContext, UsuarioContext } from '../../common/auth/request-context.types.js';
 import { CurrentEmpresa } from '../../common/decorators/current-empresa.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RequireModulo, RequirePermiso } from '../../common/decorators/permiso.decorator.js';
+import { IdempotenciaService } from '../../common/idempotencia/idempotencia.service.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { ListasPreciosService } from '../listas-precios/listas-precios.service.js';
 import { ClientesService } from './clientes.service.js';
@@ -22,6 +23,7 @@ export class ClientesController {
   constructor(
     private readonly clientesService: ClientesService,
     private readonly listasPrecios: ListasPreciosService,
+    @Optional() private readonly idempotencia?: IdempotenciaService,
   ) {}
 
   @Get()
@@ -53,9 +55,13 @@ export class ClientesController {
   async crear(
     @CurrentEmpresa() empresa: EmpresaContext,
     @Body(new ZodValidationPipe(guardarClienteSchema)) body: GuardarClienteInput,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    await this.listasPrecios.validar(empresa.id, body.listaPrecioId);
-    return this.clientesService.crear(empresa.id, body);
+    const ejecutar = async () => {
+      await this.listasPrecios.validar(empresa.id, body.listaPrecioId);
+      return this.clientesService.crear(empresa.id, body);
+    };
+    return this.idempotencia ? this.idempotencia.ejecutar(empresa.id, 'clientes:crear', idempotencyKey, ejecutar) : ejecutar();
   }
 
   @Patch(':id')

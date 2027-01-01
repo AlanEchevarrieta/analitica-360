@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
@@ -26,10 +26,12 @@ const PASOS: { clave: keyof RespuestaPasos["pasos"]; titulo: string; detalle: st
 ];
 
 const CLAVE_OCULTO = "a360-primeros-pasos-oculto";
+const CLAVE_COMPLETADO_PREFIX = "a360-primeros-pasos-listo:";
 const sinSuscripcion = () => () => {};
-function leerOculto() {
+function leerOculto(orgId?: string | null) {
   try {
-    return localStorage.getItem(CLAVE_OCULTO) === "1";
+    if (localStorage.getItem(CLAVE_OCULTO) === "1") return true;
+    return orgId ? localStorage.getItem(`${CLAVE_COMPLETADO_PREFIX}${orgId}`) === "1" : false;
   } catch {
     return false;
   }
@@ -39,14 +41,25 @@ function leerOculto() {
 export function PrimerosPasos({ bienvenida }: { bienvenida: boolean }) {
   const api = useApiFetch();
   const { orgId } = useAuth();
-  const oculto = useSyncExternalStore(sinSuscripcion, leerOculto, () => true);
+  const oculto = useSyncExternalStore(sinSuscripcion, () => leerOculto(orgId), () => true);
   const [cerrado, setCerrado] = useState(false);
+  const debeConsultar = Boolean(orgId) && (bienvenida || (!oculto && !cerrado));
   const { data } = useQuery({
     queryKey: ["primeros-pasos", orgId],
     queryFn: () => api<RespuestaPasos>("/registro/primeros-pasos"),
-    enabled: Boolean(orgId),
-    staleTime: 60_000,
+    enabled: debeConsultar,
+    staleTime: 10 * 60_000,
   });
+
+  useEffect(() => {
+    if (!orgId || !data || data.mostrar) return;
+    try {
+      localStorage.setItem(`${CLAVE_COMPLETADO_PREFIX}${orgId}`, "1");
+    } catch {
+      /* sin storage */
+    }
+  }, [orgId, data]);
+
   if (!data?.mostrar || cerrado || (oculto && !bienvenida)) return null;
 
   return (

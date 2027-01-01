@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePlan } from "@/hooks/use-plan";
 import { useAuth } from "@clerk/nextjs";
 import { useApiFetch } from "@/hooks/use-api";
+import { guardarContextoPosOffline, leerContextoPosOffline } from "@/features/ventas/lib/pos-offline";
 
 /** Lista de precios (ej. Mayorista -15%): ajuste sobre el precio de venta normal. */
 export interface ListaPrecio {
@@ -43,7 +44,19 @@ export function useListasPrecios() {
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["listas-precios", orgId],
-    queryFn: () => api<ListaPrecio[]>("/listas-precios"),
+    queryFn: async () => {
+      try {
+        const data = await api<ListaPrecio[]>("/listas-precios");
+        if (orgId) void guardarContextoPosOffline(orgId, { listasPrecios: data });
+        return data;
+      } catch (err) {
+        if (orgId) {
+          const cache = await leerContextoPosOffline(orgId);
+          if (cache?.listasPrecios) return cache.listasPrecios;
+        }
+        throw err;
+      }
+    },
     enabled: Boolean(orgId) && disponible("listas_precios"),
     staleTime: 5 * 60_000,
   });

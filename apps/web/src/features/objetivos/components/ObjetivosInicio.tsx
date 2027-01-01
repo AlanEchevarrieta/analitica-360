@@ -11,9 +11,10 @@ import { adjetivoPeriodo, alcance, formatoValor, nombreTipo, SEMAFORO } from "..
 /** Inicio: lista compacta de los objetivos que peor van (hasta 4) y los avisos en una sola línea. */
 export function ObjetivosInicio() {
   const modulosEfectivos = useConfiguracion().data?.modulosEfectivos;
-  const { data } = useObjetivos();
-  const avisos = useAvisosObjetivos();
-  if (modulosEfectivos?.objetivos === false || !data || data.length === 0) return null;
+  const habilitado = modulosEfectivos?.objetivos !== false;
+  const { data } = useObjetivos(habilitado);
+  const avisos = useAvisosObjetivos(habilitado);
+  if (!habilitado || !data || data.length === 0) return null;
   const orden = { mal: 0, justo: 1, bien: 2, sin_datos: 3 };
   const primeros = [...data].sort((a, b) => orden[a.actual.semaforo] - orden[b.actual.semaforo]).slice(0, 4);
   const pendientes = avisos.data ?? [];

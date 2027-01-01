@@ -12,7 +12,8 @@ export function useTicketsNoLeidos() {
     queryKey: ["tickets-no-leidos", orgId],
     queryFn: () => api<number>("/tickets/no-leidos"),
     enabled: Boolean(isSignedIn && orgId),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: 2 * 60_000,
+    refetchInterval: 3 * 60_000,
+    refetchIntervalInBackground: false,
   });
 }

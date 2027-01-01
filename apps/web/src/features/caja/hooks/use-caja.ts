@@ -2,7 +2,9 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useApiFetch } from "@/hooks/use-api";
+import { ejecutarConOutbox } from "@/lib/offline-outbox";
 import type {
   CajaHistorialItem,
   EstadoCajaActiva,
@@ -85,9 +87,20 @@ export function useRegistrarMovimiento() {
       concepto: string;
       comprobanteRef?: string;
     }) =>
-      api(`/cajas/${cajaId}/movimientos`, {
+      ejecutarConOutbox({
+        orgId,
+        tipo: "caja.movimiento",
+        etiqueta: `Caja (${tipo}): ${concepto}`,
+        ruta: `/cajas/${cajaId}/movimientos`,
         method: "POST",
-        body: JSON.stringify({ tipo, monto, concepto, comprobanteRef }),
+        body: { tipo, monto, concepto, comprobanteRef },
+        enviar: (key) =>
+          api(`/cajas/${cajaId}/movimientos`, {
+            method: "POST",
+            headers: { "Idempotency-Key": key },
+            body: JSON.stringify({ tipo, monto, concepto, comprobanteRef }),
+          }),
+        onEncolado: () => toast.warning("Sin conexión: movimiento de caja guardado en cola."),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CAJA_KEYS.activa(orgId) });

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Optional, Param, Post, Query } from '@nestjs/common';
 import type { EmpresaContext, UsuarioContext } from '../../common/auth/request-context.types.js';
 import { CurrentEmpresa } from '../../common/decorators/current-empresa.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RequireModulo, RequirePermiso } from '../../common/decorators/permiso.decorator.js';
+import { IdempotenciaService } from '../../common/idempotencia/idempotencia.service.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { VentasService } from './ventas.service.js';
 import {
@@ -19,7 +20,10 @@ import {
 @Controller('ventas')
 @RequireModulo('ventas')
 export class VentasController {
-  constructor(private readonly ventasService: VentasService) {}
+  constructor(
+    private readonly ventasService: VentasService,
+    @Optional() private readonly idempotencia?: IdempotenciaService,
+  ) {}
 
   @Get()
   listar(
@@ -51,8 +55,10 @@ export class VentasController {
     @CurrentEmpresa() empresa: EmpresaContext,
     @CurrentUser() usuario: UsuarioContext,
     @Body(new ZodValidationPipe(confirmarVentaSchema)) body: ConfirmarVentaInput,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.ventasService.confirmar(empresa.id, usuario.id, body);
+    const ejecutar = () => this.ventasService.confirmar(empresa.id, usuario.id, body);
+    return this.idempotencia ? this.idempotencia.ejecutar(empresa.id, 'ventas:confirmar', idempotencyKey, ejecutar) : ejecutar();
   }
 
   @Post(':id/anular')
@@ -73,7 +79,9 @@ export class VentasController {
     @CurrentUser() usuario: UsuarioContext,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(cobrarSaldoVentaSchema)) body: CobrarSaldoVentaInput,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.ventasService.cobrarSaldo(empresa.id, id, body, usuario.id);
+    const ejecutar = () => this.ventasService.cobrarSaldo(empresa.id, id, body, usuario.id);
+    return this.idempotencia ? this.idempotencia.ejecutar(empresa.id, `ventas:cobrar-saldo:${id}`, idempotencyKey, ejecutar) : ejecutar();
   }
 }

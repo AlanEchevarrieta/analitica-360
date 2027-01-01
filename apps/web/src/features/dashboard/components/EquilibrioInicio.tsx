@@ -44,6 +44,7 @@ function useEquilibrio(habilitado: boolean) {
     queryKey: ["equilibrio", orgId, moneda],
     queryFn: () => api<Equilibrio>(moneda === "USD" ? "/contabilidad/equilibrio?moneda=USD" : "/contabilidad/equilibrio"),
     enabled: Boolean(orgId) && habilitado,
+    staleTime: 2 * 60_000,
   });
 }
 

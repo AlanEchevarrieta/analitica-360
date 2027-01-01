@@ -2,8 +2,10 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
+import { toast } from "sonner";
 import { useApiFetch } from "@/hooks/use-api";
 import { usePlan } from "@/hooks/use-plan";
+import { ejecutarConOutbox } from "@/lib/offline-outbox";
 import type { EstadoPedido, OrigenPedido, PedidoDetalle, PedidoFila, Remitente } from "../types";
 
 export const PEDIDOS_POR_PAGINA = 25;
@@ -57,6 +59,7 @@ export function useRemitente() {
 /** Todas las acciones sobre un pedido: al terminar se refresca la ficha, el listado y (si despacha) ventas/stock. */
 export function useAccionesPedido(id: string) {
   const api = useApiFetch();
+  const { orgId } = useAuth();
   const queryClient = useQueryClient();
   const onSettled = () => {
     for (const key of ["pedido", "pedidos", "ventas", "productos", "dashboard"]) {
@@ -65,6 +68,16 @@ export function useAccionesPedido(id: string) {
   };
   const post = (ruta: string, body?: unknown) =>
     api(`/pedidos/${id}${ruta}`, { method: "POST", body: body ? JSON.stringify(body) : undefined });
+  const postOffline = (ruta: string, etiqueta: string) =>
+    ejecutarConOutbox({
+      orgId,
+      tipo: "pedido.estado",
+      etiqueta,
+      ruta: `/pedidos/${id}${ruta}`,
+      method: "POST",
+      enviar: () => post(ruta),
+      onEncolado: () => toast.warning(`Sin conexión: "${etiqueta}" guardado en cola.`),
+    });
 
   const prepararItem = useMutation({
     mutationFn: (i: { itemId: string; cantidadPreparada: number; preparado: boolean }) =>
@@ -75,14 +88,14 @@ export function useAccionesPedido(id: string) {
     onSettled,
   });
   const marcarTodo = useMutation({ mutationFn: () => post("/marcar-todo-preparado"), onSettled });
-  const confirmarListo = useMutation({ mutationFn: () => post("/confirmar-listo-despacho"), onSettled });
+  const confirmarListo = useMutation({ mutationFn: () => postOffline("/confirmar-listo-despacho", "Pedido listo para despacho"), onSettled });
   const despachar = useMutation({
     mutationFn: (d: { transportista: string | null; numeroSeguimiento: string | null; ubicacionOrigen: string | null; formaPago: string }) =>
       post("/despacho", d),
     onSettled,
   });
-  const conTransportista = useMutation({ mutationFn: () => post("/con-transportista"), onSettled });
-  const entregado = useMutation({ mutationFn: () => post("/entregado"), onSettled });
+  const conTransportista = useMutation({ mutationFn: () => postOffline("/con-transportista", "Pedido en camino"), onSettled });
+  const entregado = useMutation({ mutationFn: () => postOffline("/entregado", "Pedido entregado"), onSettled });
   const cancelar = useMutation({ mutationFn: () => post("/cancelar"), onSettled });
   const asignar = useMutation({
     mutationFn: (usuarioId: string | null) =>

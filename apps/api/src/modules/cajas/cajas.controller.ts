@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
+  Optional,
   Param,
   ParseUUIDPipe,
   Post,
@@ -11,6 +13,7 @@ import type { EmpresaContext, UsuarioContext } from '../../common/auth/request-c
 import { CurrentEmpresa } from '../../common/decorators/current-empresa.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RequireModulo } from '../../common/decorators/permiso.decorator.js';
+import { IdempotenciaService } from '../../common/idempotencia/idempotencia.service.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import {
   abrirCajaSchema,
@@ -27,7 +30,10 @@ import { CajasService } from './cajas.service.js';
 @Controller('cajas')
 @RequireModulo('ventas')
 export class CajasController {
-  constructor(private readonly cajasService: CajasService) {}
+  constructor(
+    private readonly cajasService: CajasService,
+    @Optional() private readonly idempotencia?: IdempotenciaService,
+  ) {}
 
   /** Obtiene el turno de caja abierto actual de la empresa con métricas en tiempo real. */
   @Get('activa')
@@ -52,8 +58,12 @@ export class CajasController {
     @CurrentUser() usuario: UsuarioContext,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body(new ZodValidationPipe(crearMovimientoCajaSchema)) dto: CrearMovimientoCajaInput,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.cajasService.crearMovimiento(empresa.id, usuario.id, id, dto);
+    const ejecutar = () => this.cajasService.crearMovimiento(empresa.id, usuario.id, id, dto);
+    return this.idempotencia
+      ? this.idempotencia.ejecutar(empresa.id, `cajas:movimiento:${id}`, idempotencyKey, ejecutar)
+      : ejecutar();
   }
 
   /** Emite el Reporte X (corte parcial en cualquier momento sin cerrar turno). */

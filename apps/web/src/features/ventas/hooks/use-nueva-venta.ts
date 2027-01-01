@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
 import { useApiFetch } from "@/hooks/use-api";
+import { guardarContextoPosOffline, leerContextoPosOffline } from "../lib/pos-offline";
 
 export interface UbicacionVenta {
   id: string;
@@ -53,7 +54,19 @@ export function useUbicaciones() {
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["ubicaciones", orgId],
-    queryFn: () => api<UbicacionVenta[]>("/ubicaciones"),
+    queryFn: async () => {
+      try {
+        const data = await api<UbicacionVenta[]>("/ubicaciones");
+        if (orgId) void guardarContextoPosOffline(orgId, { ubicaciones: data });
+        return data;
+      } catch (err) {
+        if (orgId) {
+          const cache = await leerContextoPosOffline(orgId);
+          if (cache?.ubicaciones) return cache.ubicaciones;
+        }
+        throw err;
+      }
+    },
     enabled: Boolean(orgId),
     staleTime: 5 * 60_000,
   });
@@ -64,7 +77,19 @@ export function useConfiguracionVenta() {
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["ventas-configuracion", orgId],
-    queryFn: () => api<ConfiguracionVenta>("/ventas/configuracion"),
+    queryFn: async () => {
+      try {
+        const data = await api<ConfiguracionVenta>("/ventas/configuracion");
+        if (orgId) void guardarContextoPosOffline(orgId, { configuracion: data });
+        return data;
+      } catch (err) {
+        if (orgId) {
+          const cache = await leerContextoPosOffline(orgId);
+          if (cache?.configuracion) return cache.configuracion;
+        }
+        throw err;
+      }
+    },
     enabled: Boolean(orgId),
     staleTime: 5 * 60_000,
   });
@@ -75,7 +100,19 @@ export function useClientes() {
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["clientes", orgId],
-    queryFn: () => api<ClienteVenta[]>("/clientes"),
+    queryFn: async () => {
+      try {
+        const data = await api<ClienteVenta[]>("/clientes");
+        if (orgId) void guardarContextoPosOffline(orgId, { clientes: data });
+        return data;
+      } catch (err) {
+        if (orgId) {
+          const cache = await leerContextoPosOffline(orgId);
+          if (cache?.clientes) return cache.clientes;
+        }
+        throw err;
+      }
+    },
     enabled: Boolean(orgId),
     staleTime: 60_000,
   });
@@ -86,8 +123,12 @@ export function useCrearCliente() {
   const api = useApiFetch();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { nombre: string; telefono: string | null }) =>
-      api<ClienteVenta>("/clientes", { method: "POST", body: JSON.stringify(input) }),
+    mutationFn: ({ idempotencyKey, ...input }: { nombre: string; telefono: string | null; idempotencyKey?: string }) =>
+      api<ClienteVenta>("/clientes", {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+        body: JSON.stringify(input),
+      }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["clientes"] }),
   });
 }
@@ -97,9 +138,10 @@ export function useConfirmarVenta() {
   const api = useApiFetch();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: ConfirmarVentaInput) =>
+    mutationFn: ({ idempotencyKey, ...input }: ConfirmarVentaInput & { idempotencyKey?: string }) =>
       api<{ id: string; numeroVenta: string | null; total: number }>("/ventas", {
         method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
         body: JSON.stringify(input),
       }),
     onSuccess: () => {

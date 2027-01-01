@@ -1,15 +1,27 @@
-import type { ProductoFila } from "@/features/productos/types";
-import type { ConfirmarVentaInput } from "../hooks/use-nueva-venta";
+import type { ProductoFila, VarianteProducto } from "@/features/productos/types";
+import type { ListaPrecio } from "@/features/listas-precios/listas-precios";
+import type { ClienteVenta, ConfiguracionVenta, ConfirmarVentaInput, UbicacionVenta } from "../hooks/use-nueva-venta";
 
 const DB_NAME = "analitica360_pos_offline";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_CATALOGOS = "catalogos";
 const STORE_COLA = "cola_ventas";
+const STORE_CONTEXTO = "pos_contexto";
 
 export interface CatalogoOffline {
   orgId: string;
   actualizadoEn: string;
   productos: ProductoFila[];
+}
+
+export interface ContextoPosOffline {
+  orgId: string;
+  actualizadoEn: string;
+  clientes?: ClienteVenta[];
+  listasPrecios?: ListaPrecio[];
+  ubicaciones?: UbicacionVenta[];
+  configuracion?: ConfiguracionVenta;
+  variantesPorProducto?: Record<string, VarianteProducto[]>;
 }
 
 export interface VentaEnCola {
@@ -51,6 +63,9 @@ function abrirDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_COLA)) {
           const store = db.createObjectStore(STORE_COLA, { keyPath: "id" });
           store.createIndex("orgId", "orgId", { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_CONTEXTO)) {
+          db.createObjectStore(STORE_CONTEXTO, { keyPath: "orgId" });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -176,4 +191,51 @@ export async function actualizarErrorCola(id: string, ultimoError: string): Prom
     }
   });
   notificarCola();
+}
+
+export async function leerContextoPosOffline(orgId: string): Promise<ContextoPosOffline | null> {
+  const db = await abrirDb();
+  if (!db || !db.objectStoreNames.contains(STORE_CONTEXTO)) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CONTEXTO, "readonly");
+      const req = tx.objectStore(STORE_CONTEXTO).get(orgId);
+      req.onsuccess = () => resolve((req.result as ContextoPosOffline | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function guardarContextoPosOffline(
+  orgId: string,
+  parcial: Partial<Omit<ContextoPosOffline, "orgId" | "actualizadoEn">>,
+): Promise<void> {
+  const db = await abrirDb();
+  if (!db || !db.objectStoreNames.contains(STORE_CONTEXTO)) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CONTEXTO, "readwrite");
+      const store = tx.objectStore(STORE_CONTEXTO);
+      const getReq = store.get(orgId);
+      getReq.onsuccess = () => {
+        const previo = (getReq.result as ContextoPosOffline | undefined) ?? { orgId, actualizadoEn: "" };
+        store.put({
+          ...previo,
+          ...parcial,
+          variantesPorProducto: {
+            ...(previo.variantesPorProducto ?? {}),
+            ...(parcial.variantesPorProducto ?? {}),
+          },
+          orgId,
+          actualizadoEn: new Date().toISOString(),
+        } satisfies ContextoPosOffline);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
 }

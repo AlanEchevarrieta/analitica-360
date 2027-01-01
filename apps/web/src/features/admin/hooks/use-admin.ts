@@ -120,7 +120,7 @@ export interface TicketAdminFicha extends Omit<TicketAdmin, "empresaId"> {
   respuestas: { id: string; esAdmin: boolean; contenido: string; createdAt: string }[];
 }
 
-function useConsulta<T>(clave: unknown[], ruta: string | null, opciones: { reintentar?: boolean; staleTime?: number } = {}) {
+function useConsulta<T>(clave: unknown[], ruta: string | null, opciones: { reintentar?: boolean; staleTime?: number; refetchOnMount?: boolean } = {}) {
   const api = useApiFetch();
   const { orgId } = useAuth();
   return useQuery({
@@ -129,11 +129,17 @@ function useConsulta<T>(clave: unknown[], ruta: string | null, opciones: { reint
     enabled: Boolean(orgId && ruta),
     retry: opciones.reintentar === false ? false : 2,
     staleTime: opciones.staleTime,
+    refetchOnMount: opciones.refetchOnMount,
   });
 }
 
-/** ¿Quien entra es administrador de la app? (se consulta cada 5 minutos, no en cada pantalla). */
-export const useEsAdmin = () => useConsulta<{ admin: boolean }>(["yo"], "/admin/yo", { reintentar: false, staleTime: 5 * 60_000 });
+/** ¿Quien entra es administrador de la app? (se consulta cada 30 minutos, no en cada pantalla). */
+export const useEsAdmin = () =>
+  useConsulta<{ admin: boolean }>(["yo"], "/admin/yo", {
+    reintentar: false,
+    staleTime: 30 * 60_000,
+    refetchOnMount: false,
+  });
 export const useMetricasAdmin = () => useConsulta<MetricasAdmin>(["metrics"], "/admin/metrics");
 export const useEvolucionAdmin = () => useConsulta<MesAdmin[]>(["evolucion"], "/admin/evolucion");
 export const useEmpresasAdmin = () => useConsulta<EmpresaAdmin[]>(["empresas"], "/admin/empresas");

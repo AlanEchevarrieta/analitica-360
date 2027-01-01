@@ -33,6 +33,8 @@ import { aNumero, calcularTotales, COBRO_INICIAL, CobroVenta, esClienteNuevo, ty
 import { useAccionesPresupuesto, usePresupuesto } from "@/features/presupuestos/use-presupuestos";
 import { useAccionesAgenda, useRecursos, useTurno } from "@/features/agenda/use-agenda";
 import { usePlan } from "@/hooks/use-plan";
+import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
+import type { DatosTicket } from "@/features/documentos/use-documentos";
 import { ModalTicketPostVenta } from "./ModalTicketPostVenta";
 
 // Medio de pago y ubicación se recuerdan por dispositivo (localStorage): en
@@ -177,6 +179,8 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
   };
   const [error, setError] = useState<string | null>(null);
   const [ventaParaTicket, setVentaParaTicket] = useState<string | null>(null);
+  const [ticketOffline, setTicketOffline] = useState<DatosTicket | null>(null);
+  const { data: configEmpresa } = useConfiguracion();
   const pausadas = useSyncExternalStore(suscribirPausadas, leerPausadas, () => SIN_PAUSADAS);
   const enLinea = useSyncExternalStore(suscribirRed, () => navigator.onLine, () => true);
   const [colaOffline, setColaOffline] = useState<VentaEnCola[]>([]);
@@ -250,10 +254,10 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         try {
           let clienteId = item.payload.clienteId;
           if (!clienteId && item.nuevoCliente) {
-            const nuevo = await crearCliente.mutateAsync(item.nuevoCliente);
+            const nuevo = await crearCliente.mutateAsync({ ...item.nuevoCliente, idempotencyKey: `${item.id}:cliente` });
             clienteId = nuevo.id;
           }
-          await confirmar.mutateAsync({ ...item.payload, clienteId });
+          await confirmar.mutateAsync({ ...item.payload, clienteId, idempotencyKey: item.id });
           await eliminarVentaEnCola(item.id);
           enviadas += 1;
         } catch (err) {
@@ -432,6 +436,41 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         nuevoCliente: debeCrearCliente ? { nombre: nombreCliente, telefono: cobro.telefono.trim() || null } : null,
       });
       if (!guardada) return false;
+      const numeroProvisorio = `OFF-${guardada.id.slice(0, 6).toUpperCase()}`;
+      const remitente = configEmpresa?.remitente;
+      const resumenLineas = lineas.map((l) => `${l.nombre}${l.variante ? ` (${l.variante})` : ""} × ${l.cantidad}`).join(", ");
+      setTicketOffline({
+        id: guardada.id,
+        tipo: "venta",
+        numero: numeroProvisorio,
+        fecha: guardada.creadaEn,
+        negocio: {
+          nombre: remitente?.nombre?.trim() || "Comprobante provisorio",
+          cuit: null,
+          direccion: remitente?.direccion ?? null,
+          telefono: remitente?.telefono ?? null,
+          email: remitente?.email ?? null,
+          logoUrl: null,
+        },
+        pie: "Comprobante provisorio emitido sin conexión.",
+        cliente: nombreCliente
+          ? { nombre: nombreCliente, telefono: cobro.telefono.trim() || null, email: null }
+          : null,
+        items: lineas.map((l) => ({
+          descripcion: l.variante ? `${l.nombre} (${l.variante})` : l.nombre,
+          cantidad: l.cantidad,
+          precio: l.precioUnitario,
+        })),
+        resumen: totales.descuento > 0 ? [{ etiqueta: "Subtotal", monto: subtotal }, { etiqueta: "Descuento", monto: -totales.descuento }] : [],
+        detalles: [`Forma de pago: ${cobro.formaPago}`],
+        total: totales.total,
+        simbolo: configEmpresa?.simboloMoneda ?? "$",
+        token: "",
+        linkPublico: "",
+        telefonoCliente: cobro.telefono.trim() || null,
+        mensajeWhatsApp: `Hola${nombreCliente ? ` ${nombreCliente}` : ""}! Te paso el comprobante provisorio ${numeroProvisorio} por ${formatoPesos(totales.total)} (${resumenLineas}).`,
+        whatsappUrl: "",
+      });
       recordar(cobro);
       setCarrito([]);
       setListaElegida(undefined);
@@ -448,16 +487,22 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
       if (await guardarEnColaOffline()) return;
     }
 
+    const idempotencyKey = crypto.randomUUID();
     try {
       let clienteId = clienteExistenteId;
       if (debeCrearCliente) {
-        const nuevo = await crearCliente.mutateAsync({ nombre: nombreCliente, telefono: cobro.telefono.trim() || null });
+        const nuevo = await crearCliente.mutateAsync({
+          nombre: nombreCliente,
+          telefono: cobro.telefono.trim() || null,
+          idempotencyKey: `${idempotencyKey}:cliente`,
+        });
         clienteId = nuevo.id;
       }
 
       const venta = await confirmar.mutateAsync({
         ...payloadBase,
         clienteId,
+        idempotencyKey,
       });
 
       if (desdePresupuesto) {
@@ -501,10 +546,10 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
         const input = document.getElementById("pos-buscador-productos") as HTMLInputElement | null;
         input?.focus();
         input?.select();
-      } else if ((e.key === "F9" || ((e.metaKey || e.ctrlKey) && e.key === "Enter")) && !ventaParaTicket && !enviando && lineas.length > 0) {
+      } else if ((e.key === "F9" || ((e.metaKey || e.ctrlKey) && e.key === "Enter")) && !ventaParaTicket && !ticketOffline && !enviando && lineas.length > 0) {
         e.preventDefault();
         void registrar();
-      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "+" || e.key === "-") && lineas.length > 0 && !ventaParaTicket) {
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "+" || e.key === "-") && lineas.length > 0 && !ventaParaTicket && !ticketOffline) {
         const activo = document.activeElement as HTMLElement | null;
         const tag = activo?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || activo?.isContentEditable) return;
@@ -748,8 +793,10 @@ export function NuevaVentaForm({ presupuestoId = null, turno: turnoRef = null }:
 
       <ModalTicketPostVenta
         ventaId={ventaParaTicket}
+        ticketOffline={ticketOffline}
         onCerrar={() => {
           setVentaParaTicket(null);
+          setTicketOffline(null);
           enfocarBuscador();
         }}
       />

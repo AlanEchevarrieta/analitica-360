@@ -106,7 +106,7 @@ Plan técnico por fases para que la aplicación funcione de forma confiable sin 
 ---
 
 ## 4. Terminado cuando…
-- [ ] Fase 1: `POST /ventas` soporta `Idempotency-Key`, y clientes/listas/ubicaciones/variantes están en IndexedDB para vender offline incluso tras recargar `/ventas/nueva`.
-- [ ] Fase 2: al cortar internet, se pueden consultar `/productos`, `/clientes`, `/ventas`, `/pedidos`, `/agenda` y `/caja` con los datos cacheados del `orgId` activo.
-- [ ] Fase 3: el Outbox sincroniza ventas, clientes nuevos encadenados, cobros de saldo, estados de pedido y movimientos de caja sin duplicados y con indicador global en header.
-- [ ] Fase 4: el Service Worker solo cachea estáticos inmutables + App Shell seguro sin interferir con Clerk, CSP (`nonce`) ni nuevos deploys.
+- [x] Fase 1: `POST /ventas` soporta `Idempotency-Key`, y clientes/listas/ubicaciones/variantes están en IndexedDB para vender offline incluso tras recargar `/ventas/nueva` (con comprobante provisorio 80 mm).
+- [x] Fase 2: al cortar internet, se pueden consultar `/productos`, `/clientes`, `/ventas`, `/pedidos`, `/agenda` y `/caja` con los datos cacheados del `orgId` activo (persistencia React Query en IndexedDB).
+- [x] Fase 3: el Outbox sincroniza ventas, clientes nuevos, cobros de saldo, estados de pedido/turno y movimientos de caja sin duplicados y con indicador global en header.
+- [x] Fase 4: el Service Worker solo cachea estáticos inmutables + App Shell seguro sin interferir con Clerk, CSP (`nonce`) ni nuevos deploys.

@@ -2,6 +2,7 @@
 
 import { usePlan } from "@/hooks/use-plan";
 import { useAcceso } from "@/hooks/use-acceso";
+import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
@@ -45,10 +46,18 @@ const G_MESES = { ingresos: { label: "Facturado", color: "var(--chart-1)" } } sa
 export function useMonotributo() {
   const api = useApiFetch();
   const { orgId } = useAuth();
-  // Solo quien tiene Contabilidad, en su usuario y en su plan (a los demás la API les responde 403).
+  // Solo quien tiene Contabilidad, en su usuario y en su plan (y es monotributista o sin condición cargada).
   const { puede } = useAcceso();
   const { disponible } = usePlan();
-  return useQuery({ queryKey: ["monotributo", orgId], queryFn: () => api<Monotributo>("/monotributo"), enabled: Boolean(orgId) && puede("contabilidad") && disponible("contabilidad"), retry: false, staleTime: 5 * 60_000 });
+  const condicion = useConfiguracion().data?.condicionFiscal;
+  const aplica = !condicion || condicion === "monotributo";
+  return useQuery({
+    queryKey: ["monotributo", orgId],
+    queryFn: () => api<Monotributo>("/monotributo"),
+    enabled: Boolean(orgId) && aplica && puede("contabilidad") && disponible("contabilidad"),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
 }
 
 /** Mensajes para el dueño, del más urgente al informativo. */

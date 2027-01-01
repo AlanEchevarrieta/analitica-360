@@ -14,7 +14,7 @@ import { useAuth } from "@clerk/nextjs";
 type Evento = { tipo: "vista" | "clic"; ruta: string; objetivo?: string; en: number };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const CADA_MS = 15_000;
+const CADA_MS = 60_000;
 const CLICKEABLE = "a[href], button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=switch], [data-rastreo]";
 // Dentro de estas zonas el texto puede ser un dato (un cliente, un producto): se registra genérico.
 const ZONA_DATOS = "table, [role=row], [role=listbox], [role=option], [cmdk-list], [data-slot=popover-content]";

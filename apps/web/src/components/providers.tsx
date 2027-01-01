@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import {
   ApiError,
   EVENTO_SESION_EXPIRADA,
@@ -11,6 +12,7 @@ import {
   obtenerTokenFresco,
   registrarRefrescadorSesion,
 } from "@/lib/api-client";
+import { guardarCacheOffline, hidratarCacheOffline, limpiarCacheOffline } from "@/lib/offline-query-persister";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ConfirmarProvider } from "@/components/shared/confirm-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -23,9 +25,45 @@ import { Toaster } from "@/components/ui/sonner";
  * 3) Escucha `EVENTO_SESION_EXPIRADA` y valida si la sesión realmente se cerró antes de redirigir al login.
  */
 function ObservadorSesion() {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, orgId, getToken } = useAuth();
+  const queryClient = useQueryClient();
   const pathname = usePathname();
   const redirigiendoRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!orgId) return;
+    void hidratarCacheOffline(queryClient, orgId);
+
+    let timer: number | undefined;
+    const programarGuardado = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void guardarCacheOffline(queryClient, orgId);
+      }, 1_500);
+    };
+
+    const unsub = queryClient.getQueryCache().subscribe((ev) => {
+      if (ev.type === "updated" && ev.query.state.status === "success") {
+        programarGuardado();
+      }
+    });
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") void guardarCacheOffline(queryClient, orgId);
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      unsub();
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [orgId, queryClient]);
+
+  React.useEffect(() => {
+    if (!isLoaded || isSignedIn) return;
+    if (typeof navigator !== "undefined" && navigator.onLine !== false) {
+      void limpiarCacheOffline();
+    }
+  }, [isLoaded, isSignedIn]);
 
   const redirigirLogin = React.useCallback(() => {
     if (typeof window === "undefined" || redirigiendoRef.current) return;
@@ -87,8 +125,10 @@ export function Providers({ children, nonce }: { children: React.ReactNode; nonc
           queries: {
             // Un 4xx (sin permiso, no existe, datos inválidos) no se arregla reintentando.
             retry: (intentos, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && intentos < 2,
-            // Al volver a una pantalla recién vista se muestra al instante y se actualiza por detrás.
-            staleTime: 30_000,
+            // Evita ráfagas de re-fetches al cambiar de pestaña/app; las mutaciones invalidan lo necesario.
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
+            gcTime: 10 * 60_000,
           },
         },
       }),
@@ -119,18 +159,34 @@ export function Providers({ children, nonce }: { children: React.ReactNode; nonc
     window.addEventListener("error", handleChunkError);
     window.addEventListener("unhandledrejection", handleChunkError);
 
-    // Limpieza activa de cualquier Service Worker previo para evitar bloqueos de red
+    // Service Worker seguro en producción (solo estáticos inmutables + fallback offline); en dev se limpia para no interferir con HMR.
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const reg of registrations) {
-          void reg.unregister();
-        }
-      });
-      if ("caches" in window) {
-        caches.keys().then((keys) => {
-          for (const key of keys) {
-            void caches.delete(key);
-          }
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker
+          .register("/sw.js", { scope: "/" })
+          .then((reg) => {
+            reg.addEventListener("updatefound", () => {
+              const nuevo = reg.installing;
+              if (!nuevo) return;
+              nuevo.addEventListener("statechange", () => {
+                if (nuevo.state === "installed" && navigator.serviceWorker.controller) {
+                  toast.info("Hay una versión nueva de Analítica 360", {
+                    action: {
+                      label: "Actualizar",
+                      onClick: () => {
+                        nuevo.postMessage({ type: "SKIP_WAITING" });
+                        window.location.reload();
+                      },
+                    },
+                  });
+                }
+              });
+            });
+          })
+          .catch(() => {});
+      } else {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const reg of registrations) void reg.unregister();
         });
       }
     }

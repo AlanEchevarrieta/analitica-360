@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/nextjs";
+import { toast } from "sonner";
 import { useApiFetch } from "@/hooks/use-api";
+import { ejecutarConOutbox } from "@/lib/offline-outbox";
 
 // Espejo de apps/api modules/agenda.
 export type EstadoTurno = "reservado" | "confirmado" | "atendido" | "no_vino" | "cancelado";
@@ -107,8 +109,15 @@ export const useTiendaDireccion = () => useConsulta<{ activa: boolean; subdomini
 export function useNuevasOnline(habilitado = true) {
   const api = useApiFetch();
   const { orgId } = useAuth();
-  // Se revisa cada minuto: así el numerito del menú aparece sin recargar la página.
-  return useQuery({ queryKey: ["agenda", "nuevas", orgId], queryFn: () => api<Turno[]>("/agenda/nuevas"), enabled: Boolean(orgId && habilitado), refetchInterval: 60_000 });
+  // Se revisa cada 3 minutos mientras la pestaña está activa.
+  return useQuery({
+    queryKey: ["agenda", "nuevas", orgId],
+    queryFn: () => api<Turno[]>("/agenda/nuevas"),
+    enabled: Boolean(orgId && habilitado),
+    staleTime: 2 * 60_000,
+    refetchInterval: 3 * 60_000,
+    refetchIntervalInBackground: false,
+  });
 }
 /** Usuarios de la empresa (para vincular un profesional a su usuario: así ve sus comisiones). */
 export const useUsuariosEmpresa = () => useConsulta<{ id: string; nombre: string }[]>(["usuarios"], "/ordenes-trabajo/responsables");
@@ -132,6 +141,7 @@ function useOp<A, T>(fn: (a: A) => Promise<T>) {
 
 export function useAccionesAgenda() {
   const api = useApiFetch();
+  const { orgId } = useAuth();
   const enviar = <T,>(ruta: string, body?: unknown, method = "POST") => api<T>(ruta, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 
   return {
@@ -139,7 +149,18 @@ export function useAccionesAgenda() {
     guardarConfig: useOp((d: ConfigAgenda) => enviar<ConfigAgenda>("/agenda/config", d, "PUT")),
     crearTurno: useOp((d: TurnoInput) => enviar<Turno>("/agenda/turnos", d)),
     reprogramar: useOp(({ id, ...d }: Partial<TurnoInput> & { id: string }) => enviar<Turno>(`/agenda/turnos/${id}`, d, "PATCH")),
-    estado: useOp(({ id, estado }: { id: string; estado: EstadoTurno }) => enviar<Turno>(`/agenda/turnos/${id}/estado`, { estado })),
+    estado: useOp(({ id, estado }: { id: string; estado: EstadoTurno }) =>
+      ejecutarConOutbox({
+        orgId,
+        tipo: "turno.estado",
+        etiqueta: `Turno → ${NOMBRE_ESTADO_TURNO[estado]}`,
+        ruta: `/agenda/turnos/${id}/estado`,
+        method: "PATCH",
+        body: { estado },
+        enviar: () => enviar<Turno>(`/agenda/turnos/${id}/estado`, { estado }, "PATCH"),
+        onEncolado: () => toast.warning("Sin conexión: cambio de turno guardado en cola."),
+      }),
+    ),
     cobrado: useOp(({ id, ventaId }: { id: string; ventaId: string }) => enviar<Turno>(`/agenda/turnos/${id}/cobrado`, { ventaId })),
     recordatorio: useOp((id: string) => enviar<{ mensaje: string; telefono: string | null; whatsapp: string }>(`/agenda/turnos/${id}/recordatorio`)),
     crearRecurso: useOp((d: RecursoInput) => enviar<Recurso>("/agenda/recursos", d)),

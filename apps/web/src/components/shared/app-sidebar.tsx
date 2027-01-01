@@ -60,8 +60,8 @@ import { cn } from "@/lib/utils";
 
 const PREFETCH_RUTAS: Record<string, { key: unknown[]; url: string; staleTime?: number }> = {
   "/clientes": { key: ["clientes"], url: "/clientes", staleTime: 60_000 },
-  "/configuracion": { key: ["configuracion"], url: "/configuracion", staleTime: 120_000 },
-  "/caja": { key: ["caja", "activa"], url: "/cajas/activa", staleTime: 15_000 },
+  "/configuracion": { key: ["configuracion"], url: "/configuracion", staleTime: 5 * 60_000 },
+  "/caja": { key: ["caja", "activa"], url: "/cajas/activa", staleTime: 30_000 },
 };
 
 const STORAGE_GRUPOS = "analitica360_sidebar_grupos";

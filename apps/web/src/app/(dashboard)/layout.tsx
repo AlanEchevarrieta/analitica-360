@@ -9,6 +9,7 @@ import { EmpresaSwitcher } from "@/components/shared/EmpresaSwitcher";
 import { HeaderAccionRapida } from "@/components/shared/HeaderAccionRapida";
 import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { NovedadesNpsSheet } from "@/components/shared/NovedadesNpsSheet";
+import { OfflineStatusBadge } from "@/components/shared/OfflineStatusBadge";
 import { RastreoUso } from "@/components/shared/rastreo-uso";
 import { GuardaDeRuta } from "@/components/shared/requiere-modulo";
 import { Separator } from "@/components/ui/separator";
@@ -33,6 +34,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <CommandPalette />
+            <OfflineStatusBadge />
             <HeaderAccionRapida />
             <NovedadesNpsSheet />
             <BotonTour />
