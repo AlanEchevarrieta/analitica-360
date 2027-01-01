@@ -8,7 +8,7 @@ import { AppModule } from './app.module.js';
 import type { Env } from './config/env.validation.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const config = app.get(ConfigService<Env, true>);
 
   // Cabeceras de seguridad (nosniff, sin iframes ajenos, HSTS…) y sin anunciar Express.

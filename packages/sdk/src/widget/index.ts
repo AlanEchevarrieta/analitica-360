@@ -21,6 +21,12 @@ export interface TurnosWidgetOptions {
   onError?: (err: Error) => void;
 }
 
+export function escaparHtmlWidget(valor: unknown): string {
+  return String(valor ?? '').replace(/[&<>"']/g, (c) =>
+    c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;',
+  );
+}
+
 export class Analitica360Widget {
   private readonly options: TurnosWidgetOptions;
   private readonly client: Analitica360Client;
@@ -88,10 +94,10 @@ export class Analitica360Widget {
       const styleEl = document.createElement('style');
       styleEl.id = styleId;
       styleEl.textContent = WIDGET_STYLES;
-      if (this.options.themeColor) {
-        styleEl.textContent += `\n:root { --a360-primary: ${this.options.themeColor}; }\n`;
-      }
       document.head.appendChild(styleEl);
+    }
+    if (this.options.themeColor && /^[#a-zA-Z0-9(),.%+\s-]{1,40}$/.test(this.options.themeColor)) {
+      document.documentElement.style.setProperty('--a360-primary', this.options.themeColor);
     }
   }
 
@@ -112,7 +118,7 @@ export class Analitica360Widget {
         <rect x="3" y="4" width="18" height="18" rx="2" />
         <path d="M16 2v4M8 2v4M3 10h18" />
       </svg>
-      <span>${this.options.buttonText}</span>
+      <span>${escaparHtmlWidget(this.options.buttonText)}</span>
     `;
     launcher.onclick = () => this.open();
     document.body.appendChild(launcher);
@@ -202,7 +208,7 @@ export class Analitica360Widget {
         </button>
       </div>
       <div class="a360-body" style="text-align: center; padding: 30px;">
-        <p style="color: #ef4444; font-weight: 500;">${msg}</p>
+        <p style="color: #ef4444; font-weight: 500;">${escaparHtmlWidget(msg)}</p>
         <button class="a360-btn a360-btn-secondary" style="margin-top: 16px;" onclick="document.querySelector('.a360-overlay').classList.remove('a360-open')">Cerrar</button>
       </div>
     `;
@@ -236,7 +242,7 @@ export class Analitica360Widget {
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
-          ${this.options.title}
+          ${escaparHtmlWidget(this.options.title)}
         </h3>
         <button class="a360-header-close" id="a360-close-btn" aria-label="Cerrar">
           <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -278,18 +284,18 @@ export class Analitica360Widget {
       <h4 class="a360-step-title">1. Elegí el servicio</h4>
       <div class="a360-card-list">
         ${servicios.map((s) => `
-          <div class="a360-card-item ${this.selectedServicio?.id === s.id ? 'selected' : ''}" data-servicio-id="${s.id}">
+          <div class="a360-card-item ${this.selectedServicio?.id === s.id ? 'selected' : ''}" data-servicio-id="${escaparHtmlWidget(s.id)}">
             <div class="a360-card-info">
-              <h4>${s.nombre}</h4>
+              <h4>${escaparHtmlWidget(s.nombre)}</h4>
               <p style="display: inline-flex; align-items: center; gap: 5px;">
                 <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v5l3 2" />
                 </svg>
-                ${s.duracionMin} minutos
+                ${Number(s.duracionMin) || 0} minutos
               </p>
             </div>
-            ${s.precio ? `<span class="a360-card-price">$ ${s.precio.toLocaleString('es-AR')}</span>` : ''}
+            ${s.precio ? `<span class="a360-card-price">$ ${Number(s.precio).toLocaleString('es-AR')}</span>` : ''}
           </div>
         `).join('')}
       </div>
@@ -308,9 +314,9 @@ export class Analitica360Widget {
           </div>
         </div>
         ${profesionales.map((p) => `
-          <div class="a360-card-item ${this.selectedProfesional?.id === p.id ? 'selected' : ''}" data-profesional-id="${p.id}">
+          <div class="a360-card-item ${this.selectedProfesional?.id === p.id ? 'selected' : ''}" data-profesional-id="${escaparHtmlWidget(p.id)}">
             <div class="a360-card-info">
-              <h4>${p.nombre}</h4>
+              <h4>${escaparHtmlWidget(p.nombre)}</h4>
             </div>
           </div>
         `).join('')}
@@ -324,9 +330,9 @@ export class Analitica360Widget {
       <h4 class="a360-step-title">3. Seleccioná día y horario</h4>
       <div class="a360-days-row">
         ${dias.map((d) => `
-          <div class="a360-day-chip ${this.selectedDate === d.fecha ? 'selected' : ''}" data-date="${d.fecha}">
-            <span class="day-name">${d.nombreDia}</span>
-            <span class="day-number">${d.numero}</span>
+          <div class="a360-day-chip ${this.selectedDate === d.fecha ? 'selected' : ''}" data-date="${escaparHtmlWidget(d.fecha)}">
+            <span class="day-name">${escaparHtmlWidget(d.nombreDia)}</span>
+            <span class="day-number">${Number(d.numero)}</span>
           </div>
         `).join('')}
       </div>
@@ -338,8 +344,8 @@ export class Analitica360Widget {
         ` : this.availableSlots.length > 0 ? `
           <div class="a360-slots-grid">
             ${this.availableSlots.map((s) => `
-              <button type="button" class="a360-slot-btn ${this.selectedSlot === s.hora ? 'selected' : ''}" data-slot="${s.hora}">
-                ${s.hora}
+              <button type="button" class="a360-slot-btn ${this.selectedSlot === s.hora ? 'selected' : ''}" data-slot="${escaparHtmlWidget(s.hora)}">
+                ${escaparHtmlWidget(s.hora)}
               </button>
             `).join('')}
           </div>
@@ -369,9 +375,9 @@ export class Analitica360Widget {
       </div>
       <div class="a360-summary-card">
         <strong>Resumen de tu turno:</strong><br>
-        • Servicio: ${this.selectedServicio?.nombre}<br>
-        • Profesional: ${this.selectedProfesional?.nombre || 'Cualquiera disponible'}<br>
-        • Fecha y Hora: ${this.selectedDate} a las ${this.selectedSlot} hs
+        • Servicio: ${escaparHtmlWidget(this.selectedServicio?.nombre)}<br>
+        • Profesional: ${escaparHtmlWidget(this.selectedProfesional?.nombre || 'Cualquiera disponible')}<br>
+        • Fecha y Hora: ${escaparHtmlWidget(this.selectedDate)} a las ${escaparHtmlWidget(this.selectedSlot)} hs
       </div>
     `;
   }
@@ -398,10 +404,10 @@ export class Analitica360Widget {
 
         <div class="a360-summary-card">
           <strong>Detalles de la cita:</strong><br>
-          • <strong>Servicio:</strong> ${reserva.servicio}<br>
-          • <strong>Con:</strong> ${reserva.profesional}<br>
-          • <strong>Cuándo:</strong> ${reserva.cuando}
-          ${reserva.mensaje ? `<br><br><em>"${reserva.mensaje}"</em>` : ''}
+          • <strong>Servicio:</strong> ${escaparHtmlWidget(reserva.servicio)}<br>
+          • <strong>Con:</strong> ${escaparHtmlWidget(reserva.profesional)}<br>
+          • <strong>Cuándo:</strong> ${escaparHtmlWidget(reserva.cuando)}
+          ${reserva.mensaje ? `<br><br><em>"${escaparHtmlWidget(reserva.mensaje)}"</em>` : ''}
         </div>
 
         <button class="a360-btn a360-btn-primary" id="a360-finish-btn" style="width: 100%;">Finalizar</button>

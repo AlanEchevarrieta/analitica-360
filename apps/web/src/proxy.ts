@@ -35,18 +35,17 @@ function obtenerOrigenesValidos(url?: string): string[] {
   }
 }
 
-const apiOrigins = [
-  ...obtenerOrigenesValidos(process.env.NEXT_PUBLIC_API_URL),
-  ...obtenerOrigenesValidos(process.env.API_URL_INTERNA),
-];
+const esProduccion = process.env.NODE_ENV === "production";
+// El navegador solo necesita el origen público (nunca API_URL_INTERNA de servidor-a-servidor).
+const apiOrigins = obtenerOrigenesValidos(process.env.NEXT_PUBLIC_API_URL);
+const origenesDesarrollo = esProduccion ? [] : ["http://localhost:*", "http://127.0.0.1:*"];
 
 const dominiosConexion = Array.from(
   new Set([
     "self",
     "https://analitica360.app",
     "https://*.analitica360.app",
-    "http://localhost:*",
-    "http://127.0.0.1:*",
+    ...origenesDesarrollo,
     ...apiOrigins,
   ]),
 );
@@ -59,8 +58,7 @@ const dominiosImagenes = Array.from(
     "https://analitica360.app",
     "https://*.analitica360.app",
     "https://img.clerk.com",
-    "http://localhost:*",
-    "http://127.0.0.1:*",
+    ...origenesDesarrollo,
     ...apiOrigins,
   ]),
 );

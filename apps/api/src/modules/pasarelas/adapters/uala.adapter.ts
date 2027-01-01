@@ -167,42 +167,24 @@ export class UalaAdapter implements PasarelaAdapter {
   ): Promise<WebhookEventoResult> {
     const p = payload as Record<string, unknown> | undefined;
     const orderId = (p?.order_id as string) || (p?.uuid as string);
-    const rawStatus = String(p?.status || '').toUpperCase();
 
-    if (!orderId) {
-      return { reconocido: false, proveedor: this.proveedor };
+    if (!orderId || typeof orderId !== 'string' || orderId.length > 120) {
+      return { reconocido: false, proveedor: this.proveedor, error: 'Order ID ausente o inválido' };
     }
 
-    if (rawStatus === 'PAID' || rawStatus === 'APPROVED') {
+    const tieneCredenciales = Boolean(
+      credenciales.token || (credenciales.userName && credenciales.clientId && credenciales.clientSecret),
+    );
+    if (!tieneCredenciales) {
+      this.logger.warn(`Webhook Ualá rechazado para orden ${orderId}: no hay credenciales para verificar contra la API`);
       return {
-        reconocido: true,
+        reconocido: false,
         proveedor: this.proveedor,
-        idExterno: orderId,
-        estadoNuevo: 'aprobado',
-        montoPagado: Number(p?.amount || 0),
-        pagadoEn: new Date(),
+        error: 'No se pudo autenticar la orden en Ualá',
       };
     }
 
-    if (rawStatus === 'REJECTED' || rawStatus === 'FAILED') {
-      return {
-        reconocido: true,
-        proveedor: this.proveedor,
-        idExterno: orderId,
-        estadoNuevo: 'rechazado',
-      };
-    }
-
-    if (rawStatus === 'EXPIRED') {
-      return {
-        reconocido: true,
-        proveedor: this.proveedor,
-        idExterno: orderId,
-        estadoNuevo: 'expirado',
-      };
-    }
-
-    // Si el payload viene incompleto, consultamos a la API directamente
+    // Nunca confiar en el estado/monto del webhook sin contrastarlo contra la API autenticada de Ualá.
     try {
       const detalle = await this.consultarPago(credenciales, orderId);
       return {
@@ -217,7 +199,7 @@ export class UalaAdapter implements PasarelaAdapter {
       return {
         reconocido: false,
         proveedor: this.proveedor,
-        error: e instanceof Error ? e.message : 'Error procesando webhook Ualá',
+        error: e instanceof Error ? e.message : 'Error verificando orden en Ualá',
       };
     }
   }

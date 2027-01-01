@@ -39,7 +39,7 @@ jobs:
 
       # Solo las apps nuevas y sus dependencias (la raíz tiene el sistema viejo).
       - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile --filter api... --filter web...
+        run: pnpm install --frozen-lockfile --filter api... --filter web... --filter @analitica360/sdk...
 
       - name: API · cliente de Prisma
         working-directory: apps/api
@@ -59,10 +59,20 @@ jobs:
       - name: Web · lint
         run: pnpm --filter web lint
 
+      - name: Web · tests BFF y gateway
+        run: pnpm exec tsx --test apps/web/src/lib/gw-codec.spec.ts apps/web/src/lib/api-client.spec.ts
+
       # Los tipos de cada página (PageProps, LayoutProps) los genera Next en .next/types,
       # que no está en git: sin "next typegen" la revisión de tipos falla en CI.
       - name: Web · tipos
         run: pnpm --filter web typecheck
+
+      - name: SDK · tests
+        run: pnpm --filter @analitica360/sdk test
+
+      - name: Seguridad · auditoría de dependencias prod
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level=high
 
   imagenes:
     name: Imágenes Docker

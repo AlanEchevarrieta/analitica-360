@@ -51,12 +51,38 @@ describe('Pasarelas Adapters - Pruebas Unitarias', () => {
     expect(resSinFirma.valida).toBe(false);
   });
 
-  it('Ualá Bis calcula comisiones competitivas (~3.5% + IVA)', async () => {
+  it('Ualá Bis calcula comisiones competitivas (~3.5% + IVA) y rechaza webhooks sin verificación API', async () => {
     const adapter = new UalaAdapter();
     expect(adapter.proveedor).toBe('uala');
+
+    // Sin credenciales no debe aprobar nunca un webhook falsificado aunque diga PAID
+    const sinCreds = await adapter.procesarWebhook(
+      {},
+      null,
+      { order_id: 'ord-fake', status: 'PAID', amount: 1500 },
+      {},
+    );
+    expect(sinCreds.reconocido).toBe(false);
+
+    // Con credenciales, verifica consultando contra la API en vez de creerle al payload
+    const spyConsultar = vi.spyOn(adapter, 'consultarPago').mockResolvedValueOnce({
+      idExterno: 'ord-real',
+      estado: 'pendiente',
+      monto: 1500,
+    });
+    const verificado = await adapter.procesarWebhook(
+      { token: 'uala-tok' },
+      null,
+      { order_id: 'ord-real', status: 'PAID', amount: 1 },
+      {},
+    );
+    expect(spyConsultar).toHaveBeenCalledWith({ token: 'uala-tok' }, 'ord-real');
+    expect(verificado.reconocido).toBe(true);
+    expect(verificado.estadoNuevo).toBe('pendiente');
+    spyConsultar.mockRestore();
   });
 
-  it('Stripe valida firmas de webhook HMAC-SHA256 y descarta firmas inválidas', async () => {
+  it('Stripe valida firmas de webhook HMAC-SHA256, rechaza ausencia de firma o replay y descarta firmas inválidas', async () => {
     const adapter = new StripeAdapter();
     const webhookSecret = 'TEST-no-es-una-clave-stripe';
     const payload = {
@@ -90,6 +116,26 @@ describe('Pasarelas Adapters - Pruebas Unitarias', () => {
     expect(resultadoValido.idExterno).toBe('cs_test_123456');
     expect(resultadoValido.estadoNuevo).toBe('aprobado');
     expect(resultadoValido.montoPagado).toBe(5000); // 500000 centavos / 100
+
+    // Sin cabecera stripe-signature cuando hay webhookSecret
+    const sinHeader = await adapter.procesarWebhook(
+      { secretKey: 'TEST-no-es-una-clave' },
+      webhookSecret,
+      rawPayload,
+      {},
+    );
+    expect(sinHeader.reconocido).toBe(false);
+
+    // Con timestamp expirado (> 5 minutos)
+    const tsViejo = timestamp - 600;
+    const sigVieja = createHmac('sha256', webhookSecret).update(`${tsViejo}.${rawPayload}`).digest('hex');
+    const replay = await adapter.procesarWebhook(
+      { secretKey: 'TEST-no-es-una-clave' },
+      webhookSecret,
+      rawPayload,
+      { 'stripe-signature': `t=${tsViejo},v1=${sigVieja}` },
+    );
+    expect(replay.reconocido).toBe(false);
 
     // Con firma manipulada
     const headersFalsos = {

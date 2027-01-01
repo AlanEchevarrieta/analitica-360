@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type {
   CobroGeneradoResult,
@@ -121,38 +121,82 @@ export class StripeAdapter implements PasarelaAdapter {
     headers: Record<string, string | string[] | undefined>,
   ): Promise<WebhookEventoResult> {
     const rawPayload = typeof payload === 'string' ? payload : JSON.stringify(payload);
-    const signature = headers['stripe-signature'];
+    const rawHeader = headers['stripe-signature'];
+    const signature = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
 
-    // Si se configuró webhookSecret, validamos la firma criptográfica HMAC-SHA256
-    if (webhookSecret && typeof signature === 'string') {
+    // Si hay webhookSecret configurado, la firma stripe-signature es obligatoria y con ventana anti-replay (300s).
+    if (webhookSecret) {
+      if (typeof signature !== 'string' || !signature) {
+        this.logger.warn('Webhook de Stripe rechazado: falta cabecera stripe-signature');
+        return { reconocido: false, proveedor: this.proveedor, error: 'Falta firma de Stripe' };
+      }
+
       const parts = signature.split(',');
-      const timestampPart = parts.find((p) => p.startsWith('t='))?.split('=')[1];
-      const signaturePart = parts.find((p) => p.startsWith('v1='))?.split('=')[1];
+      const timestampPart = parts.find((p) => p.startsWith('t='))?.slice(2);
+      const signaturesV1 = parts.filter((p) => p.startsWith('v1=')).map((p) => p.slice(3));
 
-      if (timestampPart && signaturePart) {
-        const hmac = createHmac('sha256', webhookSecret);
-        hmac.update(`${timestampPart}.${rawPayload}`);
-        const expected = hmac.digest('hex');
-        if (expected !== signaturePart) {
-          this.logger.warn('Firma de webhook de Stripe inválida');
-          return { reconocido: false, proveedor: this.proveedor, error: 'Firma inválida' };
-        }
+      const tsNum = Number(timestampPart);
+      const ahoraSeg = Math.floor(Date.now() / 1000);
+      if (!timestampPart || !Number.isFinite(tsNum) || Math.abs(ahoraSeg - tsNum) > 300 || signaturesV1.length === 0) {
+        this.logger.warn('Webhook de Stripe rechazado: timestamp inválido o expirado');
+        return { reconocido: false, proveedor: this.proveedor, error: 'Firma de Stripe expirada o incompleta' };
+      }
+
+      const expected = createHmac('sha256', webhookSecret)
+        .update(`${timestampPart}.${rawPayload}`)
+        .digest('hex');
+      const expectedBuf = Buffer.from(expected, 'utf8');
+      const coincide = signaturesV1.some((sig) => {
+        const sigBuf = Buffer.from(sig, 'utf8');
+        return sigBuf.length === expectedBuf.length && timingSafeEqual(expectedBuf, sigBuf);
+      });
+
+      if (!coincide) {
+        this.logger.warn('Firma de webhook de Stripe inválida');
+        return { reconocido: false, proveedor: this.proveedor, error: 'Firma inválida' };
       }
     }
 
-    const event = (typeof payload === 'string' ? JSON.parse(payload) : payload) as {
-      type: string;
-      data?: { object?: Record<string, unknown> };
-    };
+    let event: { type?: string; data?: { object?: Record<string, unknown> } };
+    try {
+      event = (typeof payload === 'string' ? JSON.parse(payload) : payload) as {
+        type?: string;
+        data?: { object?: Record<string, unknown> };
+      };
+    } catch {
+      return { reconocido: false, proveedor: this.proveedor, error: 'Payload JSON inválido' };
+    }
 
-    if (event.type === 'checkout.session.completed') {
+    if (event?.type === 'checkout.session.completed') {
       const session = event.data?.object as {
-        id: string;
-        payment_status: string;
+        id?: string;
+        payment_status?: string;
         amount_total?: number;
       };
+      if (!session?.id) {
+        return { reconocido: false, proveedor: this.proveedor };
+      }
 
-      if (session?.payment_status === 'paid') {
+      // Sin webhookSecret configurado, verificamos la sesión directamente contra la API autenticada de Stripe.
+      if (!webhookSecret) {
+        if (!credenciales.secretKey) {
+          return { reconocido: false, proveedor: this.proveedor, error: 'Sin credenciales ni webhookSecret para verificar Stripe' };
+        }
+        const detalle = await this.consultarPago(credenciales, session.id);
+        if (detalle.estado !== 'aprobado') {
+          return { reconocido: false, proveedor: this.proveedor, error: 'Pago no confirmado en Stripe' };
+        }
+        return {
+          reconocido: true,
+          proveedor: this.proveedor,
+          idExterno: detalle.idExterno,
+          estadoNuevo: 'aprobado',
+          montoPagado: detalle.monto,
+          pagadoEn: detalle.pagadoEn ?? new Date(),
+        };
+      }
+
+      if (session.payment_status === 'paid') {
         return {
           reconocido: true,
           proveedor: this.proveedor,
@@ -164,8 +208,11 @@ export class StripeAdapter implements PasarelaAdapter {
       }
     }
 
-    if (event.type === 'payment_intent.payment_failed') {
-      const pi = event.data?.object as { id: string };
+    if (event?.type === 'payment_intent.payment_failed') {
+      if (!webhookSecret) {
+        return { reconocido: false, proveedor: this.proveedor, error: 'Evento sin firma verificada' };
+      }
+      const pi = event.data?.object as { id?: string };
       return {
         reconocido: true,
         proveedor: this.proveedor,

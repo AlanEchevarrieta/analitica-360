@@ -489,13 +489,7 @@ export class PasarelasCoordinadorService {
       if (emp) return emp.id;
     }
 
-    // 3. Coincidencia con slug de nombre de empresa
-    const empresas = await this.prisma.empresa.findMany({
-      select: { id: true, nombre: true },
-    });
-    const buscado = this.slugify(negocioNorm);
-    const empMatch = empresas.find((e) => this.slugify(e.nombre) === buscado);
-    return empMatch ? empMatch.id : null;
+    return null;
   }
 
   /** Procesa webhooks entrantes con comprobación de idempotencia, resolución multi-tenant y reglas HMAC. */
