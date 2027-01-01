@@ -44,11 +44,21 @@ export function EscanerCamara({ onCodigo, onCerrar }: { onCodigo: (codigo: strin
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [estado, setEstado] = useState<Estado>("iniciando");
   const [ultimo, setUltimo] = useState<string | null>(null);
+  const [leidos, setLeidos] = useState(0);
+  const [modoContinuo, setModoContinuo] = useState(true);
   const [intento, setIntento] = useState(0);
   const onCodigoRef = useRef(onCodigo);
+  const onCerrarRef = useRef(onCerrar);
+  const modoContinuoRef = useRef(modoContinuo);
   useEffect(() => {
     onCodigoRef.current = onCodigo;
   }, [onCodigo]);
+  useEffect(() => {
+    onCerrarRef.current = onCerrar;
+  }, [onCerrar]);
+  useEffect(() => {
+    modoContinuoRef.current = modoContinuo;
+  }, [modoContinuo]);
 
   useEffect(() => {
     let vivo = true;
@@ -86,7 +96,9 @@ export function EscanerCamara({ onCodigo, onCerrar }: { onCodigo: (codigo: strin
             lectura.hora = ahora;
             avisarLectura();
             setUltimo(codigo);
+            setLeidos((n) => n + 1);
             onCodigoRef.current(codigo);
+            if (!modoContinuoRef.current) onCerrarRef.current();
           },
         );
         detener = () => controles.stop();
@@ -113,10 +125,27 @@ export function EscanerCamara({ onCodigo, onCerrar }: { onCodigo: (codigo: strin
         <span className="flex items-center gap-2 text-sm font-medium">
           <Camera className="size-4" aria-hidden />
           {estado === "escaneando" ? "Apuntá al código de barras" : estado === "iniciando" ? "Abriendo cámara…" : "Cámara"}
+          {leidos > 0 && (
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">
+              {leidos} {leidos === 1 ? "leído" : "leídos"}
+            </span>
+          )}
         </span>
-        <Button size="icon-sm" variant="ghost" aria-label="Cerrar escáner" onClick={onCerrar}>
-          <X />
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={modoContinuo ? "secondary" : "outline"}
+            className="h-7 px-2 text-xs"
+            onClick={() => setModoContinuo((v) => !v)}
+            title="En modo continuo la cámara queda abierta para escanear varios productos seguidos"
+          >
+            {modoContinuo ? "Continuo" : "1 lectura"}
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Cerrar escáner" onClick={onCerrar}>
+            <X />
+          </Button>
+        </div>
       </div>
       {problema ? (
         <div className="flex flex-col items-start gap-2 text-sm">

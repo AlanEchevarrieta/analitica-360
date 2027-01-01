@@ -20,13 +20,13 @@ export function usePedidos(pagina: number, estado: EstadoPedido | "", origen: Or
   });
 }
 
-export function usePedido(id: string) {
+export function usePedido(id: string | null) {
   const api = useApiFetch();
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["pedido", orgId, id],
     queryFn: () => api<PedidoDetalle>(`/pedidos/${id}`),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId && id),
   });
 }
 

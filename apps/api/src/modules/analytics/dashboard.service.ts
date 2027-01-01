@@ -19,8 +19,8 @@ export class DashboardService {
   ) {}
 
   async inicio(empresaId: string, moneda?: Moneda): Promise<DashboardInicio> {
-    // Lo más viejo del Inicio es el lunes de la semana o el 1 del mes: un mes y algo alcanza.
-    const conv = await this.cotizaciones.conversor(empresaId, moneda, sumarDiasIso(fechaHoyAR(), -40));
+    // Lo más viejo del Inicio es el 1° del mes anterior (para comparativas): ~65 días alcanza.
+    const conv = await this.cotizaciones.conversor(empresaId, moneda, sumarDiasIso(fechaHoyAR(), -65));
     const [base, cumpleanos] = await Promise.all([
       this.dashboardRepository.inicio(empresaId, conv),
       this.clientesService.cumpleanosProximos(empresaId, 7),

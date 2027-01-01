@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ArrowRight, Lock, Package, Search, Users, X } from "lucide-react";
+import { ArrowRight, Clock, Lock, Package, Search, Users, X } from "lucide-react";
 import { calcularModulosEfectivos } from "@analitica360/shared-types";
 import { useEsAdmin } from "@/features/admin/hooks/use-admin";
 import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
@@ -30,10 +30,59 @@ interface ResultadoPaleta {
   href: string;
   label: string;
   sublabel?: string;
-  categoria: "Acción rápida" | "Pantalla" | "Producto" | "Cliente";
+  categoria: "Reciente" | "Acción rápida" | "Pantalla" | "Producto" | "Cliente";
   icon: NavItem["icon"];
   bloqueado: boolean;
   planNombre?: string;
+}
+
+interface RecientePaleta {
+  href: string;
+  label: string;
+  sublabel?: string;
+}
+
+const STORAGE_RECIENTES = "analitica360_cmd_recientes";
+const MAX_RECIENTES = 5;
+const SIN_RECIENTES: RecientePaleta[] = [];
+let cacheRecientes: { raw: string | null; valor: RecientePaleta[] } = { raw: null, valor: SIN_RECIENTES };
+const oyentesRecientes = new Set<() => void>();
+
+function leerRecientes(): RecientePaleta[] {
+  if (typeof window === "undefined") return SIN_RECIENTES;
+  try {
+    const raw = localStorage.getItem(STORAGE_RECIENTES);
+    if (raw !== cacheRecientes.raw) {
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      cacheRecientes = {
+        raw,
+        valor: Array.isArray(parsed)
+          ? parsed.filter((x): x is RecientePaleta => Boolean(x && typeof x.href === "string" && typeof x.label === "string"))
+          : SIN_RECIENTES,
+      };
+    }
+    return cacheRecientes.valor;
+  } catch {
+    return SIN_RECIENTES;
+  }
+}
+
+function guardarReciente(nuevo: RecientePaleta) {
+  const actual = leerRecientes().filter((x) => x.href !== nuevo.href);
+  const siguiente = [nuevo, ...actual].slice(0, MAX_RECIENTES);
+  try {
+    localStorage.setItem(STORAGE_RECIENTES, JSON.stringify(siguiente));
+  } catch {
+    /* sin storage */
+  }
+  for (const fn of oyentesRecientes) fn();
+}
+
+function suscribirRecientes(fn: () => void) {
+  oyentesRecientes.add(fn);
+  return () => {
+    oyentesRecientes.delete(fn);
+  };
 }
 
 /**
@@ -46,6 +95,7 @@ export function CommandPalette() {
   const [indiceActivo, setIndiceActivo] = useState(0);
   const listaRef = useRef<HTMLUListElement | null>(null);
   const router = useRouter();
+  const recientes = useSyncExternalStore(suscribirRecientes, leerRecientes, () => SIN_RECIENTES);
 
   const { orgId } = useAuth();
   const api = useApiFetch();
@@ -106,7 +156,23 @@ export function CommandPalette() {
     const lista: ResultadoPaleta[] = [];
     const vistos = new Set<string>();
 
+    if (!q && recientes.length > 0) {
+      for (const rec of recientes.slice(0, 4)) {
+        vistos.add(rec.href);
+        lista.push({
+          id: `rec-${rec.href}`,
+          href: rec.href,
+          label: rec.label,
+          sublabel: rec.sublabel,
+          categoria: "Reciente",
+          icon: Clock,
+          bloqueado: false,
+        });
+      }
+    }
+
     for (const acc of ACCIONES_RAPIDAS) {
+      if (!q && vistos.has(acc.href)) continue;
       if (!esVisible(acc)) continue;
       const texto = `${acc.label} ${acc.descripcion} ${acc.keywords.join(" ")}`.toLowerCase();
       if (q && !texto.includes(q)) continue;
@@ -177,7 +243,7 @@ export function CommandPalette() {
     }
 
     return lista.slice(0, 16);
-  }, [busqueda, actividades, modulosEfectivos, esAdmin, rol, puede, plan, productosQuery.data, clientesQuery.data]);
+  }, [busqueda, recientes, actividades, modulosEfectivos, esAdmin, rol, puede, plan, productosQuery.data, clientesQuery.data]);
 
   const indiceSeguro = resultados.length > 0 ? Math.min(indiceActivo, resultados.length - 1) : 0;
 
@@ -194,6 +260,9 @@ export function CommandPalette() {
   };
 
   const irA = (item: ResultadoPaleta) => {
+    if (!item.bloqueado) {
+      guardarReciente({ href: item.href, label: item.label, sublabel: item.sublabel });
+    }
     setAbierto(false);
     setBusqueda("");
     router.push(item.href);

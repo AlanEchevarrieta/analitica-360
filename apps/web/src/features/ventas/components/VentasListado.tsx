@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,9 +12,10 @@ import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-
 import { Paginacion } from "@/components/shared/paginacion";
 import { formatoFechaHora, formatoPesos } from "@/lib/formato";
 import { useVentas, VENTAS_POR_PAGINA } from "../hooks/use-ventas";
-import type { FiltrosVentas, VentaFila } from "../types";
+import type { EstadoFiltroVentas, FiltrosVentas, VentaFila } from "../types";
+import { VentaQuickViewSheet } from "./VentaQuickViewSheet";
 
-const FILTROS_INICIALES: FiltrosVentas = { pagina: 1, desde: "", hasta: "", cliente: "" };
+const FILTROS_INICIALES: FiltrosVentas = { pagina: 1, desde: "", hasta: "", cliente: "", estado: "todas" };
 
 const ETIQUETA_FORMA: Record<string, string> = {
   efectivo: "Efectivo",
@@ -72,40 +73,68 @@ function presetFechas(clave: "hoy" | "ayer" | "7dias" | "mes"): { desde: string;
 }
 
 export function VentasListado() {
-  const router = useRouter();
-  const [filtros, setFiltros] = useState<FiltrosVentas>(FILTROS_INICIALES);
+  const searchParams = useSearchParams();
+  const estadoInicial = ((): EstadoFiltroVentas => {
+    const q = searchParams.get("estado");
+    return q === "deuda" || q === "anuladas" ? q : "todas";
+  })();
+  const [filtros, setFiltros] = useState<FiltrosVentas>({ ...FILTROS_INICIALES, estado: estadoInicial });
+  const [ventaSeleccionadaId, setVentaSeleccionadaId] = useState<string | null>(null);
   const { data, isPending, isError, error, refetch, isFetching } = useVentas(filtros);
 
   const cambiar = (cambios: Partial<FiltrosVentas>) => setFiltros((f) => ({ ...f, pagina: 1, ...cambios }));
   const rangoIncompleto = Boolean(filtros.desde) !== Boolean(filtros.hasta);
-  const hayFiltros = filtros.desde || filtros.hasta || filtros.cliente;
+  const estadoActual: EstadoFiltroVentas = filtros.estado ?? "todas";
+  const hayFiltros = Boolean(filtros.desde || filtros.hasta || filtros.cliente || estadoActual !== "todas");
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              ["hoy", "Hoy"],
-              ["ayer", "Ayer"],
-              ["7dias", "7 días"],
-              ["mes", "Este mes"],
-            ] as const
-          ).map(([clave, etiqueta]) => {
-            const p = presetFechas(clave);
-            const activo = filtros.desde === p.desde && filtros.hasta === p.hasta;
-            return (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ["hoy", "Hoy"],
+                ["ayer", "Ayer"],
+                ["7dias", "7 días"],
+                ["mes", "Este mes"],
+              ] as const
+            ).map(([clave, etiqueta]) => {
+              const p = presetFechas(clave);
+              const activo = filtros.desde === p.desde && filtros.hasta === p.hasta;
+              return (
+                <Button
+                  key={clave}
+                  type="button"
+                  size="sm"
+                  variant={activo ? "secondary" : "ghost"}
+                  onClick={() => cambiar(activo ? { desde: "", hasta: "" } : p)}
+                >
+                  {etiqueta}
+                </Button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por estado">
+            {(
+              [
+                ["todas", "Todas"],
+                ["deuda", "Con saldo"],
+                ["anuladas", "Anuladas"],
+              ] as const
+            ).map(([clave, etiqueta]) => (
               <Button
                 key={clave}
                 type="button"
                 size="sm"
-                variant={activo ? "secondary" : "ghost"}
-                onClick={() => cambiar(activo ? { desde: "", hasta: "" } : p)}
+                variant={estadoActual === clave ? "secondary" : "ghost"}
+                onClick={() => cambiar({ estado: clave })}
               >
                 {etiqueta}
               </Button>
-            );
-          })}
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-0 flex-1 basis-[calc(50%-0.75rem)] flex-col gap-1.5 sm:flex-none sm:basis-auto">
@@ -174,7 +203,7 @@ export function VentasListado() {
                     key={v.id}
                     onClick={(e) => {
                       if ((e.target as HTMLElement).closest("a,button")) return;
-                      router.push(`/ventas/${v.id}`);
+                      setVentaSeleccionadaId(v.id);
                     }}
                     className={`cursor-pointer ${v.anulada ? "opacity-60" : ""}`}
                   >
@@ -230,6 +259,7 @@ export function VentasListado() {
           />
         )}
       </CardContent>
+      <VentaQuickViewSheet ventaId={ventaSeleccionadaId} onCerrar={() => setVentaSeleccionadaId(null)} />
     </Card>
   );
 }

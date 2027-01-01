@@ -17,7 +17,8 @@ export function useVentas(filtros: FiltrosVentas) {
     params.set("hasta", filtros.hasta);
   }
   if (filtros.cliente.trim()) params.set("cliente", filtros.cliente.trim());
-  // Sin mostrarAnuladas: por defecto la API excluye las anuladas.
+  if (filtros.estado === "deuda") params.set("soloDeuda", "true");
+  if (filtros.estado === "anuladas") params.set("mostrarAnuladas", "true");
 
   return useQuery({
     queryKey: ["ventas", orgId, filtros],

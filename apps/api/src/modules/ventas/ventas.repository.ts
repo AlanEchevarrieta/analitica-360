@@ -108,6 +108,7 @@ export interface FiltrosVentas {
   productoId: string;
   numeroVenta: string;
   mostrarAnuladas: boolean;
+  soloDeuda?: boolean;
 }
 
 /** Lo que la pantalla de nueva venta necesita de configuracion_empresa. */

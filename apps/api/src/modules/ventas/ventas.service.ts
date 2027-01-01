@@ -47,6 +47,7 @@ export class VentasService {
       productoId: query.productoId,
       numeroVenta: query.numeroVenta,
       mostrarAnuladas: query.mostrarAnuladas,
+      soloDeuda: query.soloDeuda,
     };
     return this.ventasRepository.listar(empresaId, filtro);
   }

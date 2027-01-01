@@ -21,9 +21,12 @@ export interface ListaVentas {
   total: number;
 }
 
+export type EstadoFiltroVentas = "todas" | "deuda" | "anuladas";
+
 export interface FiltrosVentas {
   pagina: number;
   desde: string;
   hasta: string;
   cliente: string;
+  estado?: EstadoFiltroVentas;
 }

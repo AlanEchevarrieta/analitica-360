@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -13,12 +12,13 @@ import { formatoFechaHora, formatoPesos } from "@/lib/formato";
 import { PEDIDOS_POR_PAGINA, useColaboradores, usePedidos } from "../hooks/use-pedidos";
 import { ESTADOS, ORIGENES, type EstadoPedido, type OrigenPedido } from "../types";
 import { EstadoPedidoBadge } from "./EstadoPedidoBadge";
+import { PedidoQuickViewSheet } from "./PedidoQuickViewSheet";
 
 export function PedidosListado() {
-  const router = useRouter();
   const [pagina, setPagina] = useState(1);
   const [estado, setEstado] = useState<EstadoPedido | "">("");
   const [origen, setOrigen] = useState<OrigenPedido | "">("");
+  const [pedidoSeleccionadoId, setPedidoSeleccionadoId] = useState<string | null>(null);
   const { data, isPending, isError, error, refetch, isFetching } = usePedidos(pagina, estado, origen);
   const colaboradores = useColaboradores();
   const nombreDe = (id: string | null) => colaboradores.data?.find((c) => c.id === id)?.nombre ?? null;
@@ -107,7 +107,7 @@ export function PedidosListado() {
                     key={p.id}
                     onClick={(e) => {
                       if ((e.target as HTMLElement).closest("a,button")) return;
-                      router.push(`/pedidos/${p.id}`);
+                      setPedidoSeleccionadoId(p.id);
                     }}
                     className="cursor-pointer"
                   >
@@ -133,6 +133,7 @@ export function PedidosListado() {
 
         {data && <Paginacion pagina={pagina} porPagina={PEDIDOS_POR_PAGINA} total={data.total} onCambiar={setPagina} />}
       </CardContent>
+      <PedidoQuickViewSheet pedidoId={pedidoSeleccionadoId} onCerrar={() => setPedidoSeleccionadoId(null)} />
     </Card>
   );
 }

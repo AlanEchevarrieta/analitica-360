@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,7 +21,9 @@ export default function Page() {
           </Link>
         </div>
       </div>
-      <VentasListado />
+      <Suspense fallback={null}>
+        <VentasListado />
+      </Suspense>
     </div>
   );
 }

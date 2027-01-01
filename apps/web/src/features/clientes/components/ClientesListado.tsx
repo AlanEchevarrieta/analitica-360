@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,16 +11,17 @@ import { CargandoFilas, ErrorDatos, SinDatos } from "@/components/shared/estado-
 import { formatoNumero, formatoPesos } from "@/lib/formato";
 import { useListasPrecios } from "@/features/listas-precios/listas-precios";
 import { linkWhatsApp, useClientesLista } from "../hooks/use-clientes";
+import { ClienteQuickViewSheet } from "./ClienteQuickViewSheet";
 
 type OrdenClientes = "gasto" | "reciente" | "nombre";
 
 const fecha = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 
 export function ClientesListado() {
-  const router = useRouter();
   const { data, isPending, isError, error, refetch } = useClientesLista();
   const [busqueda, setBusqueda] = useState("");
   const [orden, setOrden] = useState<OrdenClientes>("gasto");
+  const [clienteSeleccionado, setClienteSeleccionado] = useState<{ id: string; listaNombre: string | null } | null>(null);
   const listasPrecios = useListasPrecios();
   const listas = useMemo(() => new Map((listasPrecios.data ?? []).map((l) => [l.id, l.nombre])), [listasPrecios.data]);
   const filas = useMemo(() => {
@@ -109,7 +109,10 @@ export function ClientesListado() {
                     key={c.id}
                     onClick={(e) => {
                       if ((e.target as HTMLElement).closest("a,button")) return;
-                      router.push(`/clientes/${c.id}`);
+                      setClienteSeleccionado({
+                        id: c.id,
+                        listaNombre: c.listaPrecioId ? (listas.get(c.listaPrecioId) ?? null) : null,
+                      });
                     }}
                     className="cursor-pointer"
                   >
@@ -152,6 +155,11 @@ export function ClientesListado() {
           </Table>
         )}
       </CardContent>
+      <ClienteQuickViewSheet
+        clienteId={clienteSeleccionado?.id ?? null}
+        listaNombre={clienteSeleccionado?.listaNombre}
+        onCerrar={() => setClienteSeleccionado(null)}
+      />
     </Card>
   );
 }

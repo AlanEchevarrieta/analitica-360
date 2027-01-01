@@ -49,5 +49,6 @@ export const listarVentasQuerySchema = z.object({
   productoId: z.string().trim().default(''),
   numeroVenta: z.string().trim().default(''),
   mostrarAnuladas: booleanQuery(false),
+  soloDeuda: booleanQuery(false),
 });
 export type ListarVentasQuery = z.infer<typeof listarVentasQuerySchema>;

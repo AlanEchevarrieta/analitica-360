@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useOrganization, UserButton } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { calcularModulosEfectivos } from "@analitica360/shared-types";
@@ -58,13 +58,51 @@ import { GRUPOS_NAVEGACION, type NavGrupo, type NavItem } from "@/lib/navegacion
 import { ACTIVIDADES_POR_DEFECTO } from "@/lib/rubros";
 import { cn } from "@/lib/utils";
 
-const PREFETCH_RUTAS: Record<string, { key: string; url: string }> = {
-  "/productos": { key: "productos", url: "/productos" },
-  "/clientes": { key: "clientes", url: "/clientes" },
-  "/configuracion": { key: "configuracion", url: "/configuracion" },
+const PREFETCH_RUTAS: Record<string, { key: unknown[]; url: string; staleTime?: number }> = {
+  "/clientes": { key: ["clientes"], url: "/clientes", staleTime: 60_000 },
+  "/configuracion": { key: ["configuracion"], url: "/configuracion", staleTime: 120_000 },
+  "/caja": { key: ["caja", "activa"], url: "/cajas/activa", staleTime: 15_000 },
 };
 
 const STORAGE_GRUPOS = "analitica360_sidebar_grupos";
+const STORAGE_FIJADOS = "analitica360_sidebar_fijados";
+const SIN_FIJADOS: string[] = [];
+let cacheFijados: { raw: string | null; valor: string[] } = { raw: null, valor: SIN_FIJADOS };
+const oyentesFijados = new Set<() => void>();
+
+function leerFijados(): string[] {
+  if (typeof window === "undefined") return SIN_FIJADOS;
+  try {
+    const raw = localStorage.getItem(STORAGE_FIJADOS);
+    if (raw !== cacheFijados.raw) {
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      cacheFijados = {
+        raw,
+        valor: Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : SIN_FIJADOS,
+      };
+    }
+    return cacheFijados.valor;
+  } catch {
+    return SIN_FIJADOS;
+  }
+}
+
+function guardarFijados(lista: string[]) {
+  try {
+    if (lista.length === 0) localStorage.removeItem(STORAGE_FIJADOS);
+    else localStorage.setItem(STORAGE_FIJADOS, JSON.stringify(lista));
+  } catch {
+    /* ignorar */
+  }
+  for (const fn of oyentesFijados) fn();
+}
+
+function suscribirFijados(fn: () => void) {
+  oyentesFijados.add(fn);
+  return () => {
+    oyentesFijados.delete(fn);
+  };
+}
 
 function leerGruposGuardados(): Record<string, boolean> {
   if (typeof window === "undefined") return {};
@@ -78,6 +116,7 @@ function leerGruposGuardados(): Record<string, boolean> {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
   const queryClient = useQueryClient();
   const api = useApiFetch();
@@ -111,6 +150,7 @@ export function AppSidebar() {
 
   const [gruposAbiertos, setGruposAbiertos] = useState<Record<string, boolean>>(() => leerGruposGuardados());
   const [mostrarBloqueados, setMostrarBloqueados] = useState(false);
+  const fijados = useSyncExternalStore(suscribirFijados, leerFijados, () => SIN_FIJADOS);
 
   const { dispositivo, puedeInstalarDirecto, instalar } = useInstalarApp();
   const [modalInstalar, setModalInstalar] = useState<{ abierto: boolean; modo: ModoPasos }>({
@@ -135,13 +175,20 @@ export function AppSidebar() {
   };
 
   const precargar = (href: string) => {
+    router.prefetch(href);
     const p = PREFETCH_RUTAS[href];
     if (!p || !orgId) return;
     void queryClient.prefetchQuery({
-      queryKey: [p.key, orgId],
+      queryKey: [...p.key, orgId],
       queryFn: () => api(p.url),
-      staleTime: 60_000,
+      staleTime: p.staleTime ?? 60_000,
     });
+  };
+
+  const toggleFijado = (href: string) => {
+    const existe = fijados.includes(href);
+    const siguiente = existe ? fijados.filter((x) => x !== href) : [...fijados, href].slice(-6);
+    guardarFijados(siguiente);
   };
 
   const toggleGrupo = (id: string, estadoActual: boolean) => {
@@ -182,6 +229,7 @@ export function AppSidebar() {
   // Separamos los módulos bloqueados por plan para evitar ruido visual de candados en la operación diaria
   const itemsBloqueados: NavItem[] = [];
   const gruposFiltrados: { grupo: NavGrupo; items: NavItem[] }[] = [];
+  const itemsDesbloqueadosPorHref = new Map<string, NavItem>();
 
   for (const g of GRUPOS_NAVEGACION) {
     const permitidos = g.items.filter(itemPermitido);
@@ -191,12 +239,17 @@ export function AppSidebar() {
         itemsBloqueados.push(item);
       } else {
         desbloqueados.push(item);
+        itemsDesbloqueadosPorHref.set(item.href, item);
       }
     }
     if (desbloqueados.length > 0) {
       gruposFiltrados.push({ grupo: g, items: desbloqueados });
     }
   }
+
+  const itemsFijados = fijados
+    .map((href) => itemsDesbloqueadosPorHref.get(href))
+    .filter((x): x is NavItem => Boolean(x));
 
   const copilotVisible = puede("inicio") && modulosEfectivos.copilot !== false;
   const copilotBloqueado = !plan.incluye("copilot");
@@ -249,6 +302,50 @@ export function AppSidebar() {
           </SidebarGroup>
         )}
 
+        {itemsFijados.length > 0 && (
+          <SidebarGroup className="py-1">
+            <SidebarGroupLabel className="h-7 text-[11px] font-medium uppercase tracking-wider text-sidebar-foreground/65">
+              Fijados
+            </SidebarGroupLabel>
+            <SidebarMenu className="gap-0.5">
+              {itemsFijados.map((item) => {
+                const Icono = item.icon;
+                const label = etiquetaItem(item);
+                const badge = badgeItem(item);
+                const esActivo = activo(item.href);
+
+                return (
+                  <SidebarMenuItem
+                    key={`fav-${item.href}`}
+                    onMouseEnter={() => precargar(item.href)}
+                    onTouchStart={() => precargar(item.href)}
+                  >
+                    <SidebarMenuButton
+                      render={<Link href={item.href} />}
+                      isActive={esActivo}
+                      tooltip={label}
+                      className="pr-7"
+                    >
+                      <Icono />
+                      <span>{label}</span>
+                    </SidebarMenuButton>
+                    {badge > 0 && <SidebarMenuBadge className="right-6">{badge > 9 ? "9+" : badge}</SidebarMenuBadge>}
+                    <button
+                      type="button"
+                      onClick={() => toggleFijado(item.href)}
+                      aria-label={`Quitar ${label} de fijados`}
+                      title="Quitar de fijados"
+                      className="absolute top-1.5 right-1 rounded p-0.5 text-amber-500 opacity-80 transition-opacity hover:bg-sidebar-accent hover:opacity-100 group-data-[collapsible=icon]:hidden cursor-pointer"
+                    >
+                      <Star className="size-3.5 fill-current" aria-hidden />
+                    </button>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
+
         {gruposFiltrados.map(({ grupo, items }) => {
           const tieneRutaActiva = items.some((i) => activo(i.href));
           const abierto = !grupo.colapsable
@@ -286,6 +383,7 @@ export function AppSidebar() {
                     const label = etiquetaItem(item);
                     const badge = badgeItem(item);
                     const esActivo = activo(item.href);
+                    const estaFijado = fijados.includes(item.href);
 
                     return (
                       <SidebarMenuItem
@@ -298,11 +396,26 @@ export function AppSidebar() {
                           render={<Link href={item.href} />}
                           isActive={esActivo}
                           tooltip={label}
+                          className="pr-7"
                         >
                           <Icono />
                           <span>{label}</span>
                         </SidebarMenuButton>
-                        {badge > 0 && <SidebarMenuBadge>{badge > 9 ? "9+" : badge}</SidebarMenuBadge>}
+                        {badge > 0 && <SidebarMenuBadge className="right-6">{badge > 9 ? "9+" : badge}</SidebarMenuBadge>}
+                        <button
+                          type="button"
+                          onClick={() => toggleFijado(item.href)}
+                          aria-label={estaFijado ? `Quitar ${label} de fijados` : `Fijar ${label}`}
+                          title={estaFijado ? "Quitar de fijados" : "Fijar acceso"}
+                          className={cn(
+                            "absolute top-1.5 right-1 rounded p-0.5 transition-opacity hover:bg-sidebar-accent group-data-[collapsible=icon]:hidden cursor-pointer",
+                            estaFijado
+                              ? "text-amber-500 opacity-90"
+                              : "text-muted-foreground/60 opacity-0 group-hover/menu-item:opacity-100 focus-visible:opacity-100 hover:text-foreground",
+                          )}
+                        >
+                          <Star className={cn("size-3.5", estaFijado && "fill-current")} aria-hidden />
+                        </button>
                       </SidebarMenuItem>
                     );
                   })}

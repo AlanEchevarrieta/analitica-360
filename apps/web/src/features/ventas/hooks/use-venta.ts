@@ -50,13 +50,13 @@ export interface RegistrarDevolucionInput {
 
 const CLAVES_VENTA = ["venta", "ventas", "productos", "dashboard", "ganancia-productos", "devoluciones", "documentos"];
 
-export function useVenta(id: string) {
+export function useVenta(id: string | null) {
   const api = useApiFetch();
   const { orgId } = useAuth();
   return useQuery({
     queryKey: ["venta", orgId, id],
     queryFn: () => api<VentaDetalle>(`/ventas/${id}`),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId && id),
   });
 }
 

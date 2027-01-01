@@ -27,12 +27,26 @@ export interface DashboardCumple {
   dias: number;
 }
 
+export interface DashboardComparativas {
+  ayerTotal: number;
+  semanaAnteriorTotal: number;
+  mesAnteriorTotal: number;
+}
+
+export interface DashboardPendientes {
+  ventasConSaldo: number;
+  pedidosPendientes: number;
+  turnosHoySinCobrar: number;
+}
+
 /** Todo lo que resuelve directo de Ventas/Compras/Productos - los cumpleaños se arman en el service (reusa ClientesService, no duplica esa lógica acá). */
 export interface DashboardInicioBase {
   hoy: DashboardHoy;
   semana: number;
   mes: number;
   comprasMes: number;
+  comparativas?: DashboardComparativas;
+  pendientes?: DashboardPendientes;
   topHoy: DashboardTopProducto | null;
   ultimos7: DashboardDiaSerie[];
   top5: DashboardTopProducto[];

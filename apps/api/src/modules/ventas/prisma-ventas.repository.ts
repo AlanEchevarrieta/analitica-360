@@ -96,6 +96,7 @@ export class PrismaVentasRepository implements VentasRepository {
     const where: Prisma.VentaWhereInput = {
       empresaId,
       ...(filtro.mostrarAnuladas ? { deletedAt: { not: null } } : { deletedAt: null }),
+      ...(filtro.soloDeuda && !filtro.mostrarAnuladas ? { saldoPendiente: { gt: 0 } } : {}),
       ...(!porNumero && filtro.desde && filtro.hasta
         ? { fecha: { gte: new Date(`${filtro.desde}T00:00:00.000-03:00`), lte: new Date(`${filtro.hasta}T23:59:59.999-03:00`) } }
         : {}),

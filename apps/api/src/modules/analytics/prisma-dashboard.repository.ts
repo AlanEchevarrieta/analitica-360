@@ -38,6 +38,17 @@ function rangoDelDiaAR(iso: string): { desde: Date; hasta: Date } {
   };
 }
 
+function rangoMesAnteriorHastaMismoDia(hoy: string): { desde: Date; hasta: Date } {
+  const [y, m, d] = hoy.split('-').map(Number);
+  const ultimoDiaMesAnt = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const ym = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const diaTope = String(Math.min(d, ultimoDiaMesAnt)).padStart(2, '0');
+  return {
+    desde: rangoDelDiaAR(`${ym}-01`).desde,
+    hasta: rangoDelDiaAR(`${ym}-${diaTope}`).hasta,
+  };
+}
+
 @Injectable()
 export class PrismaDashboardRepository implements DashboardRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -125,17 +136,45 @@ export class PrismaDashboardRepository implements DashboardRepository {
     const lunes = lunesIso(hoy);
     const inicioMes = `${hoy.slice(0, 7)}-01`;
     const { desde: hoyDesde, hasta: hoyHasta } = rangoDelDiaAR(hoy);
+    const { desde: ayerDesde, hasta: ayerHasta } = rangoDelDiaAR(sumarDiasIso(hoy, -1));
     const semanaDesde = rangoDelDiaAR(lunes).desde;
+    const semAntDesde = rangoDelDiaAR(sumarDiasIso(lunes, -7)).desde;
+    const semAntHasta = rangoDelDiaAR(sumarDiasIso(hoy, -7)).hasta;
     const mesDesde = rangoDelDiaAR(inicioMes).desde;
+    const { desde: mesAntDesde, hasta: mesAntHasta } = rangoMesAnteriorHastaMismoDia(hoy);
 
-    const [hoyAgg, semanaAgg, mesAgg, comprasMesAgg, topHoyLista, top5, ultimos7, stock, umbral] = await Promise.all([
+    const [
+      hoyAgg,
+      semanaAgg,
+      mesAgg,
+      ayerAgg,
+      semAntAgg,
+      mesAntAgg,
+      comprasMesAgg,
+      ventasConSaldo,
+      pedidosPendientes,
+      turnosHoySinCobrar,
+      topHoyLista,
+      top5,
+      ultimos7,
+      stock,
+      umbral,
+    ] = await Promise.all([
       this.totalYCantidadEnRango(empresaId, hoyDesde, hoyHasta, conv),
       this.totalYCantidadEnRango(empresaId, semanaDesde, hoyHasta, conv),
       this.totalYCantidadEnRango(empresaId, mesDesde, hoyHasta, conv),
+      this.totalYCantidadEnRango(empresaId, ayerDesde, ayerHasta, conv),
+      this.totalYCantidadEnRango(empresaId, semAntDesde, semAntHasta, conv),
+      this.totalYCantidadEnRango(empresaId, mesAntDesde, mesAntHasta, conv),
       this.prisma.compra.groupBy({
         by: ['fecha'],
         where: { empresaId, deletedAt: null, fecha: { gte: mesDesde, lte: hoyHasta } },
         _sum: { total: true },
+      }),
+      this.prisma.venta.count({ where: { empresaId, deletedAt: null, saldoPendiente: { gt: 0 } } }),
+      this.prisma.pedido.count({ where: { empresaId, estado: { in: ['nuevo', 'en_preparacion', 'listo_despacho'] } } }),
+      this.prisma.turno.count({
+        where: { empresaId, inicio: { gte: hoyDesde, lte: hoyHasta }, estado: { in: ['reservado', 'confirmado'] }, ventaId: null },
       }),
       this.topProductos(empresaId, hoyDesde, hoyHasta, 1),
       this.topProductos(empresaId, semanaDesde, hoyHasta, 5),
@@ -153,6 +192,16 @@ export class PrismaDashboardRepository implements DashboardRepository {
       semana: semanaAgg.total,
       mes: mesAgg.total,
       comprasMes: comprasMesAgg.reduce((a, c) => a + conv.a(c._sum.total?.toNumber() ?? 0, c.fecha.toISOString().slice(0, 10)), 0),
+      comparativas: {
+        ayerTotal: ayerAgg.total,
+        semanaAnteriorTotal: semAntAgg.total,
+        mesAnteriorTotal: mesAntAgg.total,
+      },
+      pendientes: {
+        ventasConSaldo,
+        pedidosPendientes,
+        turnosHoySinCobrar,
+      },
       topHoy: topHoyLista[0] ?? null,
       ultimos7,
       top5,

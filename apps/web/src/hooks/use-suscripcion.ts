@@ -38,7 +38,7 @@ export function useSuscripcion() {
     queryKey: ["suscripcion", orgId],
     queryFn: () => api<EstadoSuscripcionRespuesta>("/suscripcion"),
     enabled: Boolean(isSignedIn && orgId),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { Camera, Layers, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { formatoNumero, formatoPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { useApiFetch } from "@/hooks/use-api";
+import { guardarCatalogoOffline, leerCatalogoOffline } from "@/features/ventas/lib/pos-offline";
 import { useProductos } from "../hooks/use-productos";
 import { useVariantes } from "../hooks/use-variantes";
 import { etiquetaVariante, type LineaProducto, type ProductoFila, type VarianteProducto } from "../types";
@@ -41,28 +43,62 @@ export function BuscadorProductos({
   tipo?: "venta" | "todos" | "stock" | "mercaderia";
 }) {
   const [busqueda, setBusqueda] = useState("");
+  const [categoriaActiva, setCategoriaActiva] = useState<string | null>(null);
   // convertir = producto sin variantes al que se le van a crear (desde una compra).
   const [eligiendo, setEligiendo] = useState<{ producto: ProductoFila; variantes: VarianteProducto[]; convertir?: boolean } | null>(null);
   const api = useApiFetch();
   const [cargandoId, setCargandoId] = useState<string | null>(null);
   // Opcional: la cámara solo se abre si alguien toca "Escanear".
   const [camara, setCamara] = useState(false);
+  const { orgId } = useAuth();
   const catalogo = useProductos({ pagina: 1, pageSize: 200, busqueda: "", estado: "activos", orden: "demanda", tipo });
+  const [respaldoOffline, setRespaldoOffline] = useState<ProductoFila[]>([]);
   const variantesDe = useVariantes();
+
+  useEffect(() => {
+    if (!orgId || tipo !== "venta") return;
+    const items = catalogo.data?.items;
+    if (items && items.length > 0) {
+      void guardarCatalogoOffline(orgId, items);
+    } else if (catalogo.isError || (typeof navigator !== "undefined" && !navigator.onLine)) {
+      void leerCatalogoOffline(orgId).then((cache) => {
+        if (cache?.productos?.length) setRespaldoOffline(cache.productos);
+      });
+    }
+  }, [orgId, tipo, catalogo.data, catalogo.isError]);
+
+  const itemsCatalogo = useMemo(
+    () => (catalogo.data?.items?.length ? catalogo.data.items : respaldoOffline),
+    [catalogo.data, respaldoOffline],
+  );
+
+  const categorias = useMemo(() => {
+    const conteo = new Map<string, number>();
+    for (const p of itemsCatalogo) {
+      const cat = p.categoriaNombre?.trim();
+      if (cat) conteo.set(cat, (conteo.get(cat) ?? 0) + 1);
+    }
+    return [...conteo.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+      .slice(0, 8)
+      .map(([nombre]) => nombre);
+  }, [itemsCatalogo]);
 
   const resultados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return [];
-    return (catalogo.data?.items ?? [])
+    return itemsCatalogo
       .filter((p) => p.nombre.toLowerCase().includes(q) || p.codigoBarra === busqueda.trim() || p.sku?.toLowerCase() === q)
       .slice(0, MAX_RESULTADOS);
-  }, [busqueda, catalogo.data]);
+  }, [busqueda, itemsCatalogo]);
 
-  // El catálogo ya viene ordenado por demanda: los primeros son los más vendidos.
-  const masVendidos = useMemo(
-    () => (catalogo.data?.items ?? []).filter((p) => p.vendidos > 0).slice(0, MAS_VENDIDOS),
-    [catalogo.data],
-  );
+  // El catálogo ya viene ordenado por demanda: los primeros son los más vendidos (o los de la categoría filtrada).
+  const masVendidos = useMemo(() => {
+    if (categoriaActiva) {
+      return itemsCatalogo.filter((p) => p.categoriaNombre?.trim() === categoriaActiva).slice(0, MAS_VENDIDOS);
+    }
+    return itemsCatalogo.filter((p) => p.vendidos > 0).slice(0, MAS_VENDIDOS);
+  }, [itemsCatalogo, categoriaActiva]);
 
   function agregar(producto: ProductoFila, variante: VarianteProducto | null) {
     onAgregar({
@@ -82,13 +118,18 @@ export function BuscadorProductos({
   }
 
   async function elegir(producto: ProductoFila) {
+    if (typeof navigator !== "undefined" && !navigator.onLine && !producto.usaVariantes) {
+      agregar(producto, null);
+      return;
+    }
     setCargandoId(producto.id);
     try {
       const activas = (await variantesDe(producto.id)).filter((v) => v.activo);
       if (activas.length === 0) agregar(producto, null);
       else setEligiendo({ producto, variantes: activas });
     } catch {
-      toast.error("No se pudieron cargar las variantes del producto");
+      if (!producto.usaVariantes) agregar(producto, null);
+      else toast.error("Sin conexión para cargar las variantes de este producto");
     } finally {
       setCargandoId(null);
     }
@@ -98,7 +139,7 @@ export function BuscadorProductos({
   async function porCodigo(codigo: string): Promise<boolean> {
     try {
       const r = await api<{ productoId: string; varianteId: string | null }>(`/productos/por-codigo/${encodeURIComponent(codigo)}`);
-      const producto = catalogo.data?.items.find((p) => p.id === r.productoId);
+      const producto = itemsCatalogo.find((p) => p.id === r.productoId);
       if (!producto) return false;
       if (!r.varianteId) {
         void elegir(producto);
@@ -119,7 +160,7 @@ export function BuscadorProductos({
 
   async function onEnter() {
     const q = busqueda.trim();
-    const exacto = catalogo.data?.items.find((p) => (p.codigoBarra && p.codigoBarra === q) || p.sku?.toLowerCase() === q.toLowerCase());
+    const exacto = itemsCatalogo.find((p) => (p.codigoBarra && p.codigoBarra === q) || p.sku?.toLowerCase() === q.toLowerCase());
     if (exacto && !exacto.usaVariantes) return void elegir(exacto);
     // Puede ser el SKU de una variante (o un código que el catálogo local no tiene).
     if (q && (await porCodigo(q))) return;
@@ -167,15 +208,18 @@ export function BuscadorProductos({
             <Input
               id="pos-buscador-productos"
               className="pl-8"
-              placeholder={catalogo.isPending ? "Cargando productos…" : "Buscar producto o código (F2)"}
+              placeholder={catalogo.isPending && itemsCatalogo.length === 0 ? "Cargando productos…" : "Buscar producto o código (F2)"}
               aria-label="Buscar producto"
               value={busqueda}
-              disabled={catalogo.isPending}
+              disabled={catalogo.isPending && itemsCatalogo.length === 0}
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   void onEnter();
+                } else if (e.key === "Escape" && busqueda) {
+                  e.preventDefault();
+                  setBusqueda("");
                 }
               }}
               autoFocus
@@ -235,6 +279,44 @@ export function BuscadorProductos({
           </Button>
         )}
       </div>
+      {categorias.length >= 2 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar accesos rápidos por categoría">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoriaActiva === null}
+            onClick={() => setCategoriaActiva(null)}
+            className={cn(
+              "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+              categoriaActiva === null
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            Más vendidos
+          </button>
+          {categorias.map((cat) => {
+            const activa = categoriaActiva === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={activa}
+                onClick={() => setCategoriaActiva(activa ? null : cat)}
+                className={cn(
+                  "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  activa
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border/80 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {masVendidos.length > 0 && (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Más vendidos">
           {masVendidos.map((p) => {

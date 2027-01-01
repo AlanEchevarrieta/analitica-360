@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 
-import { AlertTriangle, ArrowRight, Cake, ClipboardList, Landmark, Plus, ShoppingCart, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Cake, CalendarDays, ClipboardList, Landmark, Plus, ShoppingCart, Sparkles, TrendingDown, TrendingUp, Truck, Wallet } from "lucide-react";
+import { calcularModulosEfectivos } from "@analitica360/shared-types";
+import { useConfiguracion } from "@/features/configuracion/hooks/use-configuracion";
+import { useAcceso } from "@/hooks/use-acceso";
+import { ACTIVIDADES_POR_DEFECTO } from "@/lib/rubros";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -19,13 +23,57 @@ const GRAFICO_7_DIAS = { total: { label: "Total", color: "var(--chart-1)" } } sa
 /** Los más urgentes (la API los ordena por stock); el resto, en Inventario. */
 const MAX_STOCK_BAJO = 10;
 
-function Kpi({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
+function VariacionBadge({ actual, anterior, etiqueta }: { actual: number; anterior?: number; etiqueta: string }) {
+  if (anterior === undefined || (actual === 0 && anterior === 0)) return null;
+  if (anterior <= 0) {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+        <TrendingUp className="size-3" aria-hidden />
+        <span>Con movimiento {etiqueta}</span>
+      </span>
+    );
+  }
+  const pct = Math.round(((actual - anterior) / anterior) * 100);
+  const sube = pct >= 0;
+  const Icono = sube ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-[11px] font-medium tabular-nums",
+        sube ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+      )}
+    >
+      <Icono className="size-3" aria-hidden />
+      <span>
+        {sube ? "+" : ""}
+        {pct}% {etiqueta}
+      </span>
+    </span>
+  );
+}
+
+function Kpi({
+  titulo,
+  valor,
+  detalle,
+  comparativa,
+}: {
+  titulo: string;
+  valor: string;
+  detalle?: string;
+  comparativa?: React.ReactNode;
+}) {
   return (
     <Card size="sm">
       <CardHeader>
         <CardDescription>{titulo}</CardDescription>
         <CardTitle className="text-2xl tabular-nums">{valor}</CardTitle>
-        {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
+        {(detalle || comparativa) && (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+            {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
+            {comparativa}
+          </div>
+        )}
       </CardHeader>
     </Card>
   );
@@ -34,6 +82,11 @@ function Kpi({ titulo, valor, detalle }: { titulo: string; valor: string; detall
 /** `debajoDeCifras`: lo que va justo debajo de las ventas de hoy, semana y mes (punto de equilibrio y objetivos). */
 export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.ReactNode } = {}) {
   const { data, isPending, isError, error, refetch } = useDashboard();
+  const { puede } = useAcceso();
+  const configData = useConfiguracion().data;
+  const actividades = configData?.actividades ?? ACTIVIDADES_POR_DEFECTO;
+  const modulosEfectivos =
+    configData?.modulosEfectivos ?? calcularModulosEfectivos(actividades, configData?.modulos);
 
   if (isPending) {
     return (
@@ -59,6 +112,26 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
     );
   }
   if (isError) return <ErrorDatos error={error} onReintentar={() => refetch()} />;
+
+  const comp = data.comparativas;
+  const pend = data.pendientes;
+  const ticketPromHoy = data.hoy.cantidad > 0 ? data.hoy.total / data.hoy.cantidad : 0;
+  const verVentasDeuda = Boolean(pend && pend.ventasConSaldo > 0 && puede("ventas"));
+  const verPedidosPend = Boolean(
+    pend &&
+      pend.pedidosPendientes > 0 &&
+      puede("pedidos") &&
+      modulosEfectivos.pedidos !== false &&
+      (actividades.includes("productos") || actividades.includes("produccion")),
+  );
+  const verTurnosHoy = Boolean(
+    pend &&
+      pend.turnosHoySinCobrar > 0 &&
+      puede("ventas") &&
+      modulosEfectivos.agenda !== false &&
+      actividades.includes("servicios"),
+  );
+  const hayPendientes = verVentasDeuda || verPedidosPend || verTurnosHoy;
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,14 +163,67 @@ export function InicioDashboard({ debajoDeCifras }: { debajoDeCifras?: React.Rea
           <ArrowRight className="size-3" aria-hidden />
         </Link>
       </div>
+
+      {hayPendientes && pend && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2" aria-label="Pendientes de atención">
+          <span className="text-xs font-medium text-muted-foreground">Requiere atención:</span>
+          {verVentasDeuda && (
+            <Link
+              href="/ventas?estado=deuda"
+              className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+            >
+              <Wallet className="size-3.5" aria-hidden />
+              <span>
+                {pend.ventasConSaldo} {pend.ventasConSaldo === 1 ? "venta con saldo" : "ventas con saldo"}
+              </span>
+            </Link>
+          )}
+          {verPedidosPend && (
+            <Link
+              href="/pedidos"
+              className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/20 dark:text-sky-300"
+            >
+              <Truck className="size-3.5" aria-hidden />
+              <span>
+                {pend.pedidosPendientes} {pend.pedidosPendientes === 1 ? "pedido pendiente" : "pedidos pendientes"}
+              </span>
+            </Link>
+          )}
+          {verTurnosHoy && (
+            <Link
+              href="/agenda"
+              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-500/20 dark:text-indigo-300"
+            >
+              <CalendarDays className="size-3.5" aria-hidden />
+              <span>
+                {pend.turnosHoySinCobrar} {pend.turnosHoySinCobrar === 1 ? "turno hoy sin cobrar" : "turnos hoy sin cobrar"}
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Kpi
           titulo="Ventas de hoy"
           valor={formatoMoneda(data.hoy.total)}
-          detalle={`${data.hoy.cantidad} ${data.hoy.cantidad === 1 ? "venta" : "ventas"}`}
+          detalle={
+            data.hoy.cantidad > 0
+              ? `${data.hoy.cantidad} ${data.hoy.cantidad === 1 ? "venta" : "ventas"} · prom. ${formatoMoneda(ticketPromHoy)}`
+              : "Sin ventas hoy"
+          }
+          comparativa={<VariacionBadge actual={data.hoy.total} anterior={comp?.ayerTotal} etiqueta="vs ayer" />}
         />
-        <Kpi titulo="Esta semana" valor={formatoMoneda(data.semana)} />
-        <Kpi titulo="Este mes" valor={formatoMoneda(data.mes)} />
+        <Kpi
+          titulo="Esta semana"
+          valor={formatoMoneda(data.semana)}
+          comparativa={<VariacionBadge actual={data.semana} anterior={comp?.semanaAnteriorTotal} etiqueta="vs sem. ant." />}
+        />
+        <Kpi
+          titulo="Este mes"
+          valor={formatoMoneda(data.mes)}
+          comparativa={<VariacionBadge actual={data.mes} anterior={comp?.mesAnteriorTotal} etiqueta="vs mes ant." />}
+        />
         <Kpi titulo="Compras del mes" valor={formatoMoneda(data.comprasMes)} />
       </div>
 
